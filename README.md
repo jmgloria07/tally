@@ -202,7 +202,7 @@ A test fails the build if `data/tally.db.example` no longer matches `schema.sql`
 - **Timeout.** One coach reply may take up to **10 minutes**; after that the coach shows "The model took longer than 10 minutes". Larger models at high reasoning effort can need several minutes (qwen3.8-27b missed a 3-minute limit on a workout plan). To change it, set `LM_STUDIO_TIMEOUT` to a duration such as `300s` or `20m` before starting Tally: `set LM_STUDIO_TIMEOUT=20m` in cmd, `$env:LM_STUDIO_TIMEOUT = "20m"` in PowerShell. Zero or a negative value stops Tally at startup.
 - **Equipment.** Goals & Preferences has an **Equipment you train with** field (for example "Condo gym: dumbbells 2.5–22.5 kg, cable in 5 kg steps, Smith machine, bench"). The coach plans only with what's listed and doesn't have to ask in every chat. It gives weights only for exercises you've logged; for anything new, it gives an effort target and a light first set.
 - **Plan a workout** (Coach chip, Workout tab's **Review with AI coach**, Overview's **Plan my next workout**) sends one shared prompt. It asks the model for at most one short question before the plan.
-- **Weekly review** is a chip in the Coach tab that fills in a structured prompt (the last 7 days, compared with the rest of the month); it goes through the same chat endpoint as any question.
+- **Weekly review** is a chip in the Coach tab that asks for a short review of the last 7 days (what the logs show, wins, gaps in tracking, and one to three actions); it goes through the same chat endpoint as any question.
 
 ### Example runs
 

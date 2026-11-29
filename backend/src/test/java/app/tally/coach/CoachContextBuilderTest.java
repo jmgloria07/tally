@@ -139,7 +139,10 @@ class CoachContextBuilderTest extends IntegrationTest {
                 .doesNotContain("2026-11-21 (Sat): no meals logged");
     }
 
-    /** Both test models said "no training this week" while a session was logged today. */
+    /**
+     * Both test models said "no training this week" while a session was logged today. Coach tuning T7: the meals line
+     * says the day is in progress, or a weekly review lists today's not-yet-logged meals as a tracking gap.
+     */
     @Test
     void todaysWorkoutAppearsInTheGlanceAndTodaySections() {
         workout("2026-11-20", "", new ExerciseRequest("Row", "", List.of(set(10, 40))));
@@ -149,7 +152,7 @@ class CoachContextBuilderTest extends IntegrationTest {
                         + "No sessions on record before today.\n")
                 .contains("""
                         [TODAY SO FAR — 2026-11-20 (Fri), in progress as of 12:00]
-                        Meals today: none logged yet.
+                        Meals today: none logged yet (the day is in progress).
                         Training today: 1 session.
                         2026-11-20 (Fri) Row — sets: 10 reps @ 40 kg
                         """)

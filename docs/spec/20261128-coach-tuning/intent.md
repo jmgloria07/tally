@@ -27,4 +27,4 @@ High effort exposed smaller problems:
 
 ## Explicitly not in this change
 
-Restructuring the tracker block, checking the model's answer for made-up numbers after the fact, matching exercise synonyms, a structured equipment list (free text is enough). Changing the other chips' wording was later brought in (spec T6): Meal idea was trimmed; Weekly review was tested and kept.
+Restructuring the tracker block, checking the model's answer for made-up numbers after the fact, matching exercise synonyms, a structured equipment list (free text is enough). Changing the other chips' wording was later brought in (spec T6): Meal idea and Weekly review were simplified, and the today meals line was qualified (T7).
