@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
+import { MEAL_IDEA_PROMPT, PLAN_WORKOUT_PROMPT, WEEKLY_REVIEW_PROMPT } from '../coachPrompts.js';
 import { renderMarkdown } from '../markdown.js';
 import { readJson, writeJson } from '../storage.js';
 
@@ -8,21 +9,9 @@ const MAX_HISTORY = 12;
 
 // Exactly three chips (spec §8.4). Chips fill the composer so the prompt can be edited before sending.
 const CHIPS = [
-  {
-    label: 'Weekly review',
-    prompt:
-      "Write my weekly review. Start from the 'at a glance' summary and use its numbers as given; use the daily lines for detail and the earlier blocks for comparison. Include any training logged today. Sections: what the logs show, wins, gaps in tracking, and one to three practical actions for next week. Do not infer a weight trend from fewer than two weigh-ins. Do not change my calorie or macro targets; if you think they should change, explain why and ask me.",
-  },
-  {
-    label: 'Plan a workout',
-    prompt:
-      'Help me plan my next workout based on my recent sessions. Base loads on what I actually lifted. Ask for any missing details before making assumptions.',
-  },
-  {
-    label: 'Meal idea',
-    prompt:
-      "Suggest a meal that fits what's left of today's targets and my dietary preferences. Ask about missing constraints rather than guessing.",
-  },
+  { label: 'Weekly review', prompt: WEEKLY_REVIEW_PROMPT },
+  { label: 'Plan a workout', prompt: PLAN_WORKOUT_PROMPT },
+  { label: 'Meal idea', prompt: MEAL_IDEA_PROMPT },
 ];
 
 function loadHistory() {

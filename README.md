@@ -78,17 +78,16 @@ The full requirements and design decisions are in [spec.md](docs/spec/.initial/s
 
 ## Setup
 
-You need **JDK 21** and, for building, **Node.js LTS**. For the coach you also need **LM Studio** with a downloaded model (gpt-oss-20B or Qwen3 14B are the targets).
+You need **JDK 21** and, for building, **Node.js LTS**. For the coach you also need **LM Studio** with a downloaded chat model. Any model LM Studio runs works; pick what your machine can run at a speed you can live with (see [LLM notes](#llm-notes)). Run the commands below from the repository folder.
 
 1. Install the JDK, for example `winget install EclipseAdoptium.Temurin.21.JDK`, and Node.js. Open a new terminal afterwards so both are on `PATH`.
-2. Clone this repository.
-3. *(Optional)* Configure secrets. Copy `secrets.properties.example` to `secrets.properties` and fill in only what you use; every key is optional and a missing file is fine. This file is the one place for **any** backend secret or personal value, for any feature. It is gitignored, overrides the defaults in `backend/src/main/resources/application.properties`, and is read when the app starts, so changes only need a restart. Today it only holds the [Discord](#logging-from-discord) settings.
-4. Create your user. The first run builds the app, which takes a few minutes:
+2. *(Optional)* Configure secrets. Copy `secrets.properties.example` to `secrets.properties` and fill in only what you use; every key is optional and a missing file is fine. This file is the one place for **any** backend secret or personal value, for any feature. It is gitignored, overrides the defaults in `backend/src/main/resources/application.properties`, and is read when the app starts, so changes only need a restart. Today it only holds the [Discord](#logging-from-discord) settings.
+3. Create your user. The first run builds the app, which takes a few minutes:
    ```
    start.bat --create-user <username>
    ```
    You are asked for a password (at least 8 characters) twice. It is never shown or accepted as an argument.
-5. Start Tally:
+4. Start Tally:
    ```
    start.bat
    ```
@@ -97,8 +96,8 @@ You need **JDK 21** and, for building, **Node.js LTS**. For the coach you also n
    start.bat --coach
    ```
    `--coach` starts LM Studio if it isn't running. If a model is already loaded, it uses that one and loads nothing. Otherwise, on the first `--coach` run it lists your LM Studio models and asks which one to use, saves the answer in `tally.local.cmd` (not committed), and loads it with a 20K context. Either way it starts the LM Studio API on `127.0.0.1:1234` if needed. The coach picks up a model loaded later too: no Tally restart needed.
-6. Point Tailscale Serve at the app (once): `tailscale serve --bg 8765`, then open the HTTPS URL it prints from your phone.
-7. On iPhone, use **Share → Add to Home Screen**. Safari can clear site storage for sites that are not used for a week unless they are on the Home Screen, and the workout draft and chat history are kept in that storage.
+5. Point Tailscale Serve at the app (once): `tailscale serve --bg 8765`, then open the HTTPS URL it prints from your phone.
+6. On iPhone, use **Share → Add to Home Screen**. Safari can clear site storage for sites that are not used for a week unless they are on the Home Screen, and the workout draft and chat history are kept in that storage.
 
 ### Start with Windows (optional)
 
@@ -119,7 +118,7 @@ Post your logs as messages in a Discord channel from anywhere. Your PC doesn't n
 2. On the same page, turn on **Message Content Intent**. Without it the bot sees empty messages and Tally logs a warning.
 3. Invite the bot to a server you control (**OAuth2 → URL Generator**, scope `bot`) with **View Channel**, **Read Message History**, **Send Messages** and **Add Reactions** on your log channel. Use a channel just for logs.
 4. In Discord, go to **User Settings → Advanced** and turn on **Developer Mode**. Then right-click the channel → **Copy Channel ID**, and click your avatar at the bottom left → **Copy User ID**.
-5. Put the three values in `secrets.properties` (see [Setup](#setup) step 3):
+5. Put the three values in `secrets.properties` (see [Setup](#setup) step 2):
    ```properties
    tally.ingest.discord.token=...
    tally.ingest.discord.channel-id=...
@@ -195,11 +194,23 @@ A test fails the build if `data/tally.db.example` no longer matches `schema.sql`
 
 ## LLM notes
 
-- **Models.** Targets are gpt-oss-20B and Qwen3 14B with a 20K context. The coach always uses a model that is **already loaded** in LM Studio; it never makes LM Studio load one. Plain `start.bat` doesn't touch LM Studio. `start.bat --coach` loads your chosen model (with `--context-length 20480`) only when no model is loaded, because two models rarely fit in VRAM together. If you load a model yourself, give it a context of about 20K tokens; `start.bat --coach` warns when it's much smaller.
+- **Models.** Tally works with any chat model LM Studio can load; nothing in the app depends on a particular one. Use what your machine can run: larger models follow the coaching rules more reliably but answer more slowly, and a model that only partly fits in VRAM is much slower again. See [Example runs](#example-runs) for how a few models did on one machine. Give the model a context of about 20K tokens. The coach always uses a model that is **already loaded** in LM Studio; it never makes LM Studio load one. Plain `start.bat` doesn't touch LM Studio. `start.bat --coach` loads your chosen model (with `--context-length 20480`) only when no model is loaded, because two models rarely fit in VRAM together. If you load a model yourself, give it a context of about 20K tokens; `start.bat --coach` warns when it's much smaller.
 - **Configuration.** On every question the app asks LM Studio which models are loaded (its REST API, `/api/v0/models`). It uses `LM_STUDIO_MODEL` if that model is loaded, otherwise the first loaded chat model; with none loaded, the coach says so instead of answering. `start.bat --coach` sets `LM_STUDIO_MODEL` only when it loaded a model itself, to the name LM Studio reports for it. The Coach tab's status pill shows the model in use. `LM_STUDIO_BASE_URL` defaults to `http://127.0.0.1:1234/v1`.
-- **What the model receives.** A system prompt with the coaching and safety rules, rules for reading the data, Markdown formatting rules, and your Goals & Preferences as labeled fields. The question is preceded by a tracker block that starts with the current local date and time. The rest covers the 28 completed days before today as four 7-day blocks. It opens with an **at a glance** summary of the last 7 days in which the app has already done every count a review needs: days logged, averages, days within 10% of the calorie target, days at the protein target, training sessions (including today's), and the weight change. Then come the daily lines for those 7 days, one summary line per earlier week, workouts grouped by week (`8 reps @ 17.5 kg, 8 @ 17.5, …`), and body weight. Every list is oldest first and every line starts with its own date, because real models misread longer, mixed-order lists. Today gets its own "in progress" section that is kept out of the counts, so a day that has barely started is never read as a missed day. Empty sections say so explicitly, so the model does not treat "not logged" as "did nothing". Typical size is 3–5K tokens, plus up to about 24,000 characters of chat history. To see exactly what the model receives, open **View context** in the Coach tab. The exact format is in [spec.md §8.4](docs/spec/.initial/spec.md#84-message-assembly).
-- **Reasoning output.** `<think>…</think>` blocks and gpt-oss channel markup are stripped from replies. There is no `max_tokens` cap, so a reasoning model is not cut off before its answer. The timeout is 3 minutes per reply.
+- **What the model receives.** A system prompt with the coaching and safety rules, rules for planning a workout (stay within your listed equipment, no loads borrowed from other exercises), rules for reading the data, Markdown formatting rules, and your Goals & Preferences as labeled fields. The question is preceded by a tracker block that starts with the current local date and time. The rest covers the 28 completed days before today as four 7-day blocks. It opens with an **at a glance** summary of the last 7 days in which the app has already done every count a review needs: days logged, averages, days within 10% of the calorie target, days at the protein target, training sessions (including today's), and the weight change. Then come the daily lines for those 7 days, one summary line per earlier week, workouts grouped by week (`8 reps @ 17.5 kg, 8 @ 17.5, …`), and body weight. Every list is oldest first and every line starts with its own date, because real models misread longer, mixed-order lists. Today gets its own "in progress" section that is kept out of the counts, so a day that has barely started is never read as a missed day. Empty sections say so explicitly, so the model does not treat "not logged" as "did nothing". Typical size is 3–5K tokens, plus up to about 24,000 characters of chat history. To see exactly what the model receives, open **View context** in the Coach tab. The exact format is in [spec.md §8.4](docs/spec/.initial/spec.md#84-message-assembly).
+- **Reasoning effort.** Every coach request asks for **high** reasoning effort (`reasoning_effort`, LM Studio 0.4.8 or later), whatever LM Studio's own setting for the model says. At low effort gpt-oss skimmed the tracker data and made up loads for exercises that were never logged; at high effort it read them correctly. High effort is slower; see **Timeout** below. To change it, set `LM_STUDIO_REASONING_EFFORT` to `low`, `medium` or `off` (leave the field out entirely, for older LM Studio versions or a model that rejects it) before starting Tally: `set LM_STUDIO_REASONING_EFFORT=off` in cmd, `$env:LM_STUDIO_REASONING_EFFORT = "off"` in PowerShell. Setting it to empty doesn't work on Windows: both shells delete the variable instead, and the default applies.
+- **Reasoning output.** `<think>…</think>` blocks and gpt-oss channel markup are stripped from replies. There is no `max_tokens` cap, so a reasoning model is not cut off before its answer.
+- **Timeout.** One coach reply may take up to **10 minutes**; after that the coach shows "The model took longer than 10 minutes". Larger models at high reasoning effort can need several minutes (qwen3.8-27b missed a 3-minute limit on a workout plan). To change it, set `LM_STUDIO_TIMEOUT` to a duration such as `300s` or `20m` before starting Tally: `set LM_STUDIO_TIMEOUT=20m` in cmd, `$env:LM_STUDIO_TIMEOUT = "20m"` in PowerShell. Zero or a negative value stops Tally at startup.
+- **Equipment.** Goals & Preferences has an **Equipment you train with** field (for example "Condo gym: dumbbells 2.5–22.5 kg, cable in 5 kg steps, Smith machine, bench"). The coach plans only with what's listed and doesn't have to ask in every chat. It gives weights only for exercises you've logged; for anything new, it gives an effort target and a light first set.
+- **Plan a workout** (Coach chip, Workout tab's **Review with AI coach**, Overview's **Plan my next workout**) sends one shared prompt. It asks the model for at most one short question before the plan.
 - **Weekly review** is a chip in the Coach tab that fills in a structured prompt (the last 7 days, compared with the rest of the month); it goes through the same chat endpoint as any question.
+
+### Example runs
+
+*Plan a workout* on an RX 9070 XT (16 GB VRAM) with 32 GB RAM, at high reasoning effort:
+
+- **gpt-oss-20B** (MXFP4): answers in under a minute and stays within your equipment, but sometimes reuses old weights on replacement exercises.
+- **Qwen3 14B** (Q4_K_M): answers in under a minute, but often ignores the listed equipment.
+- **Qwen3.8 27B** (Q4_K_M): the best plans, but takes 4.5–7.5 minutes, with maximum GPU offload even though it doesn't fully fit in VRAM.
 
 ## Development
 

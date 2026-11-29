@@ -158,10 +158,11 @@ public class CoachContextBuilder {
                 + profileField("Goal", s.goal())
                 + profileField("Dietary preferences / restrictions", s.dietaryPreferences())
                 + profileField("Injuries / limitations", s.injuriesLimitations())
+                + profileField("Equipment", s.equipment()) // see T1
                 + profileField("Coaching style", s.coachingStyle())
                 + "Daily targets: " + targets(s);
-        return CoachPrompts.COACH_RULES + "\n\n" + CoachPrompts.DATA_READING_RULES + "\n\n"
-                + CoachPrompts.FORMATTING_RULES + "\n\n" + profile;
+        return CoachPrompts.COACH_RULES + "\n\n" + CoachPrompts.PLANNING_RULES + "\n\n" // see T3
+                + CoachPrompts.DATA_READING_RULES + "\n\n" + CoachPrompts.FORMATTING_RULES + "\n\n" + profile;
     }
 
     private static String targets(Settings s) {

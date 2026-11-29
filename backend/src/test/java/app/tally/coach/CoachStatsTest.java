@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 class CoachStatsTest {
 
-    private static final Settings TARGETS = new Settings(2000, 150, 220, 60, "", "", "", "");
+    private static final Settings TARGETS = new Settings(2000, 150, 220, 60, "", "", "", "", "");
 
     @Test
     void calorieBandIsInclusiveAtExactlyTenPercent() {

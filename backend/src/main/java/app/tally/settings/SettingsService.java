@@ -22,11 +22,13 @@ public class SettingsService {
     public static final String GOAL = "goal";
     public static final String DIETARY_PREFERENCES = "dietary_preferences";
     public static final String INJURIES_LIMITATIONS = "injuries_limitations";
+    public static final String EQUIPMENT = "equipment"; // see T1
     public static final String COACHING_STYLE = "coaching_style";
 
     public static final Settings DEFAULTS = new Settings(
             2000, 150, 220, 60,
             "Build strength and improve body composition",
+            "",
             "",
             "",
             "Practical, direct, encouraging; prioritize consistency over perfection.");
@@ -49,6 +51,7 @@ public class SettingsService {
                 stored.getOrDefault(GOAL, DEFAULTS.goal()),
                 stored.getOrDefault(DIETARY_PREFERENCES, DEFAULTS.dietaryPreferences()),
                 stored.getOrDefault(INJURIES_LIMITATIONS, DEFAULTS.injuriesLimitations()),
+                stored.getOrDefault(EQUIPMENT, DEFAULTS.equipment()),
                 stored.getOrDefault(COACHING_STYLE, DEFAULTS.coachingStyle()));
     }
 
@@ -78,6 +81,7 @@ public class SettingsService {
         rows.put(GOAL, s.goal());
         rows.put(DIETARY_PREFERENCES, s.dietaryPreferences());
         rows.put(INJURIES_LIMITATIONS, s.injuriesLimitations());
+        rows.put(EQUIPMENT, s.equipment());
         rows.put(COACHING_STYLE, s.coachingStyle());
         return rows;
     }

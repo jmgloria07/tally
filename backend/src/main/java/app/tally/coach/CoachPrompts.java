@@ -1,8 +1,8 @@
 package app.tally.coach;
 
 /**
- * Fixed system-prompt text: {@link #COACH_RULES}, {@link #DATA_READING_RULES} and {@link #FORMATTING_RULES}
- * (spec §8.4).
+ * Fixed system-prompt text, in prompt order: {@link #COACH_RULES}, {@link #PLANNING_RULES} (coach-tuning T3),
+ * {@link #DATA_READING_RULES} and {@link #FORMATTING_RULES} (spec §8.4).
  */
 public final class CoachPrompts {
 
@@ -21,6 +21,21 @@ public final class CoachPrompts {
             specific weights based on guesses. Recommend loads based on the user's recorded performance, or ask \
             for the necessary information. When records are insufficient, recommend a relative effort level and \
             appropriate technique instead.""";
+
+    /**
+     * Coach-tuning T3. A section of its own rather than more sentences in {@link #COACH_RULES}: inside that
+     * paragraph the model followed the equipment rule in 6 of 9 runs, as bullets in 6 of 6 (post-build.md).
+     */
+    public static final String PLANNING_RULES = """
+            PLANNING A WORKOUT
+
+            - When equipment is listed in the profile, plan only with that equipment. It overrides any equipment \
+            implied by past exercises: replace those with the closest exercise the listed equipment allows.
+            - Never carry a load over from an unrelated exercise. For a replacement of a logged exercise, use the \
+            old load only as a reference: start lighter and give an effort target (for example, 2–3 reps in \
+            reserve).
+            - For an exercise with no recorded sets, give an effort target (for example, 2–3 reps in reserve) and a \
+            light first set instead of a weight.""";
 
     public static final String DATA_READING_RULES = """
             READING THE TRACKER DATA

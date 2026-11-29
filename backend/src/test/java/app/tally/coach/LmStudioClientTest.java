@@ -18,6 +18,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Runs the real client against a fake LM Studio (the JDK's built-in HTTP server; no extra dependencies). */
@@ -28,6 +29,7 @@ class LmStudioClientTest {
 
     private HttpServer server;
     private final List<String> chatModels = new CopyOnWriteArrayList<>();
+    private final List<JsonNode> chatBodies = new CopyOnWriteArrayList<>();
     private volatile int nativeStatus = 200;
     private volatile String nativeBody = "{\"data\": []}";
     private volatile String openAiModelsBody = "{\"data\": []}";
@@ -39,7 +41,9 @@ class LmStudioClientTest {
         server.createContext("/v1/models", exchange -> respond(exchange, 200, openAiModelsBody));
         server.createContext("/v1/chat/completions", exchange -> {
             String request = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            chatModels.add(JSON.readTree(request).get("model").asString());
+            JsonNode body = JSON.readTree(request);
+            chatBodies.add(body);
+            chatModels.add(body.get("model").asString());
             respond(exchange, 200, "{\"choices\": [{\"message\": {\"content\": \"<think>plan</think>## Answer\"}}]}");
         });
         server.start();
@@ -126,6 +130,30 @@ class LmStudioClientTest {
         assertThat(chatModels).containsExactly("some-model");
     }
 
+    /** Coach tuning T4: the effort is Tally's choice, not an LM Studio UI default. */
+    @Test
+    void sendsTheConfiguredReasoningEffort() {
+        nativeBody = "{\"data\": [{\"id\": \"openai/gpt-oss-20b\", \"type\": \"llm\", \"state\": \"loaded\"}]}";
+
+        client("", "high").chat(QUESTION);
+
+        assertThat(chatBodies).singleElement()
+                .satisfies(body -> assertThat(body.get("reasoning_effort").asString()).isEqualTo("high"));
+    }
+
+    @Test
+    void offOrBlankReasoningEffortLeavesTheFieldOut() {
+        nativeBody = "{\"data\": [{\"id\": \"qwen3-14b\", \"type\": \"llm\", \"state\": \"loaded\"}]}";
+
+        client("", "OFF").chat(QUESTION);
+        client("", "  ").chat(QUESTION);
+
+        assertThat(chatBodies).hasSize(2).allSatisfy(body -> {
+            assertThat(body.has("reasoning_effort")).isFalse();
+            assertThat(body.get("temperature").asDouble()).isEqualTo(LmStudioClient.TEMPERATURE);
+        });
+    }
+
     @Test
     void healthReportsTheModelInUseOrNone() {
         nativeBody = "{\"data\": [{\"id\": \"qwen3-14b\", \"type\": \"llm\", \"state\": \"loaded\"}]}";
@@ -141,7 +169,8 @@ class LmStudioClientTest {
         try (ServerSocket socket = new ServerSocket(0)) {
             closedPort = socket.getLocalPort();
         }
-        LmStudioClient offline = new LmStudioClient("http://127.0.0.1:" + closedPort + "/v1", "", Duration.ofSeconds(5));
+        LmStudioClient offline = new LmStudioClient("http://127.0.0.1:" + closedPort + "/v1", "", "high",
+                Duration.ofSeconds(5));
 
         assertThat(offline.health()).isEqualTo(new LmStudioClient.Health(false, null));
         assertThatThrownBy(() -> offline.chat(QUESTION))
@@ -165,18 +194,33 @@ class LmStudioClientTest {
             respond(exchange, 200, "{\"choices\": [{\"message\": {\"content\": \"too late\"}}]}");
         });
         LmStudioClient slow = new LmStudioClient("http://127.0.0.1:" + server.getAddress().getPort() + "/v1", "",
-                Duration.ofSeconds(1));
+                "high", Duration.ofSeconds(1));
 
         assertThatThrownBy(() -> slow.chat(QUESTION))
                 .isInstanceOfSatisfying(LlmException.class, e -> {
                     assertThat(e.status()).isEqualTo(HttpStatus.GATEWAY_TIMEOUT);
-                    assertThat(e.getMessage()).isEqualTo("The model took longer than 1 seconds. Try a shorter question.");
+                    assertThat(e.getMessage()).isEqualTo("The model took longer than 1 seconds. Try a shorter "
+                            + "question, or raise LM_STUDIO_TIMEOUT for a slower model.");
                 });
     }
 
+    @Test
+    void aNonPositiveTimeoutIsRejectedAtStartup() {
+        // Coach tuning T5: LM_STUDIO_TIMEOUT=0s would otherwise fail on the first coach request instead.
+        for (Duration bad : List.of(Duration.ZERO, Duration.ofSeconds(-1))) {
+            assertThatThrownBy(() -> new LmStudioClient("http://127.0.0.1:1/v1", "", "high", bad))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("LM_STUDIO_TIMEOUT");
+        }
+    }
+
     private LmStudioClient client(String configuredModel) {
+        return client(configuredModel, "high");
+    }
+
+    private LmStudioClient client(String configuredModel, String reasoningEffort) {
         return new LmStudioClient("http://127.0.0.1:" + server.getAddress().getPort() + "/v1", configuredModel,
-                Duration.ofSeconds(5));
+                reasoningEffort, Duration.ofSeconds(5));
     }
 
     private static void respond(HttpExchange exchange, int status, String body) throws IOException {
