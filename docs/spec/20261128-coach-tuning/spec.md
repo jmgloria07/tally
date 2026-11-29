@@ -5,7 +5,7 @@
 | **Status** | Approved |
 | **Source** | [intent.md](intent.md) |
 | **Plan** | [plan.md](plan.md) |
-| **Amends** | [`../.initial/spec.md`](../.initial/spec.md) §4.3 (settings keys), §7.3 (validation table), §7.4 (Settings shape), §8.3 (request body, chat timeout), §8.7 (timeout message), §8.4 (system prompt sections: new PLANNING A WORKOUT section; user profile; *Plan a workout* chip, *Meal idea* chip and the Overview "Plan my next workout" chip), §9.6 (Goals: 5 free-text fields) |
+| **Amends** | [`../.initial/spec.md`](../.initial/spec.md) §4.3 (settings keys), §7.3 (validation table), §7.4 (Settings shape), §8.3 (request body, chat timeout), §8.7 (timeout message), §8.4 (system prompt sections: new PLANNING A WORKOUT section; TODAY SO FAR meals line; user profile; *Weekly review*, *Plan a workout* and *Meal idea* chips and the Overview "Plan my next workout" chip), §9.6 (Goals: 5 free-text fields) |
 | **Date** | 2026-11-28 |
 
 This is the normative design for tuning the coach after the gpt-oss made-up-loads report. **Where this spec and intent.md disagree, this spec wins.** Where it disagrees with the phase 1 spec, this spec wins only on the points listed under **Amends**.
@@ -71,18 +71,22 @@ PLANNING A WORKOUT
 - The 504 message (§8.7) becomes "The model took longer than <timeout>. Try a shorter question, or raise LM_STUDIO_TIMEOUT for a slower model."
 - **Why:** at high reasoning effort (T4), qwen3.8-27b missed 180 s on all three runs of the shared plan prompt, with no answer at all. **Why 10 minutes:** the user's choice. Tally is single-user and a coach request blocks only its own thread, so a long wait costs nothing but the wait. **Why an env var:** like `LM_STUDIO_REASONING_EFFORT`, so it can change per model without editing files.
 
-**T6. Meal idea chip without its follow-up instruction; Weekly review unchanged.**
+**T6. Simple chip prompts: Meal idea and Weekly review.**
 - The *Meal idea* chip (Coach tab) and the Nutrition tab's **Ask for a meal idea** button send: "Suggest a meal that fits what's left of today's targets and my dietary preferences." The phase 1 sentence "Ask about missing constraints rather than guessing." is dropped. The text lives once, as `MEAL_IDEA_PROMPT` in `frontend/src/coachPrompts.js`, imported by both, as in T2.
-- The *Weekly review* chip keeps its phase 1 text. It moves to `coachPrompts.js` as `WEEKLY_REVIEW_PROMPT`, so every canned coach prompt lives in one file.
+- The *Weekly review* chip sends: "Write my weekly review: what the logs show, wins, gaps in tracking, and one to three actions for next week." It lives in `coachPrompts.js` as `WEEKLY_REVIEW_PROMPT`, so every canned coach prompt is in one file.
 - **Why Meal idea:** the same over-asking pattern as T2. With the sentence, gpt-oss-20b asked three questions in every run, and one run gave no meal at all. Without it, no run asked more than one question. Both versions gave a meal in 2 of 3 runs. The system rule "ask one focused follow-up" still applies.
-- **Why not Weekly review:** most of its text repeats system rules, but trimming it broke them. A trimmed version called today's not-yet-logged meals a tracking gap in 2 of 3 runs. Adding "of the last 7 completed days" dropped today's training from the week in 3 of 3, and adding "Include any training logged today" back still slipped in 1 of 3. The full text slipped in none. Its repeats reinforce the system rules instead of contradicting them, unlike the sentence removed in T2 (post-build.md).
+- **Why Weekly review:** the user wants simple chips, and the rest of phase 1's text repeats the system prompt or the data. "Start from the 'at a glance' summary…", "Include any training logged today" and the targets sentence are system rules. For fewer than two weigh-ins the data says "no trend can be computed"; with the weight and targets sentences removed, no run invented a trend or changed a target, even with one weigh-in. **Cost:** the simple text slipped on today more often: today's meals called a gap, or today's training left out. That happened in 3 of 6 runs with the old today line and 1 of 6 with T7, against 0 of 6 for the long text. Both slips are minor, and the user accepted that trade. Wording the chip around the slips didn't work: "of the last 7 completed days" dropped today's training in 3 of 3 runs (post-build.md).
+
+**T7. Today's meals line says the day is in progress.**
+- In TODAY SO FAR, when training is logged today but no meals, the line reads `Meals today: none logged yet (the day is in progress).` It used to be `Meals today: none logged yet.` (§8.4). The empty-day line already had the qualifier; the training line is unchanged.
+- **Why:** the weekly-review slips that the simple chip (T6) showed happened on this line. With the qualifier, today's meals were called a gap in 1 of 6 runs instead of 2 of 3. It also covers questions the user types without a chip, which never had the chip's extra rules.
 
 ---
 
 ## 2. Scope
 
 ### In scope
-`settings` (T1), `CoachContextBuilder.systemPrompt` (T1), `CoachPrompts.PLANNING_RULES` (T3), `LmStudioClient` and `application.properties` (T4, T5), `Goals.jsx` (T1), `coachPrompts.js`, `Coach.jsx`, `Workout.jsx`, `Overview.jsx` (T2), `coachPrompts.js`, `Coach.jsx` and `Nutrition.jsx` meal-idea prompt (T6), README sections that describe the coach and settings.
+`settings` (T1), `CoachContextBuilder.systemPrompt` (T1), `CoachPrompts.PLANNING_RULES` (T3), `LmStudioClient` and `application.properties` (T4, T5), `Goals.jsx` (T1), `coachPrompts.js`, `Coach.jsx`, `Workout.jsx`, `Overview.jsx` (T2), `coachPrompts.js`, `Coach.jsx` and `Nutrition.jsx` chip prompts (T6), `CoachContextBuilder` today meals line (T7), README sections that describe the coach and settings.
 
 ### Out of scope (do not build)
 Everything under "not in this change" in [intent.md](intent.md). Also the phase 1 spec text itself: it stays a dated snapshot, and the **Amends** row records the change.
@@ -100,7 +104,7 @@ Everything under "not in this change" in [intent.md](intent.md). Also the phase 
 ## 3. Testing
 
 - `SettingsApiTests`: defaults include `"equipment": ""`; a `PUT` stores and returns `equipment`; a `PUT` without it stores `""`; more than 1000 characters → 400 naming "Equipment".
-- `CoachContextBuilderTest`: the profile block shows a multi-line `Equipment` value indented, in order after Injuries / limitations; the system prompt contains the T3 section, between the coach rules and READING THE TRACKER DATA.
+- `CoachContextBuilderTest`: the profile block shows a multi-line `Equipment` value indented, in order after Injuries / limitations; the system prompt contains the T3 section, between the coach rules and READING THE TRACKER DATA; with training and no meals today, TODAY SO FAR shows the T7 line.
 - `LmStudioClientTest`: the request body carries `"reasoning_effort": "high"` when configured, and has no `reasoning_effort` field when `off` or blank; a slow reply fails with 504 and the T5 message; a zero or negative timeout is rejected at construction.
 - Manual, in the sandbox (never `data/tally.db`): save Equipment in Goals and see it in Coach → View context; all three workout prompts fill the new text; with the LM Studio UI default set to low, confirm the request makes gpt-oss reason at length; with Qwen3 14B, confirm the field causes no error. Results go in `post-build.md`.
 
@@ -115,7 +119,8 @@ Everything under "not in this change" in [intent.md](intent.md). Also the phase 
 | T3 | Planning rules | Own system-prompt section: listed equipment wins over what history implies; old load only a reference for a replacement; effort target for unrecorded exercises | 2026-11-28 |
 | T4 | Reasoning effort | `reasoning_effort` sent per request, default `high`; `off` or blank omits it | 2026-11-28 |
 | T5 | Chat timeout | `LM_STUDIO_TIMEOUT`, default 10 minutes; non-positive rejected at startup | 2026-11-29 |
-| T6 | Other chips | Meal idea drops "Ask about missing constraints rather than guessing"; Weekly review unchanged (trimming it broke the today rules) | 2026-11-29 |
+| T6 | Other chips | Simple Meal idea and Weekly review prompts; Weekly review keeps only its sections | 2026-11-29 |
+| T7 | Today's meals line | `Meals today: none logged yet (the day is in progress).` | 2026-11-29 |
 
 ---
 
@@ -128,4 +133,5 @@ Everything under "not in this change" in [intent.md](intent.md). Also the phase 
 - [x] `mvnw test` passes; `npm run build` succeeds.
 - [x] README describes the Equipment field and the reasoning-effort setting.
 - [x] README describes the `LM_STUDIO_TIMEOUT` setting and its 10-minute default.
-- [x] The Meal idea chip and the Nutrition tab's meal-idea button send the T6 text; the Weekly review chip is unchanged.
+- [x] The Meal idea chip, the Nutrition tab's meal-idea button and the Weekly review chip send the T6 text.
+- [x] With training and no meals today, TODAY SO FAR shows the T7 line.

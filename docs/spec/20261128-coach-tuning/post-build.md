@@ -8,12 +8,13 @@
 
 ## Differences from the spec
 
-None in behaviour. Six decisions changed while building, before review; spec.md was updated to match:
+None in behaviour. Seven decisions changed while building, before review; spec.md was updated to match:
 
 - **T4 `off` value.** The first draft turned `reasoning_effort` off with a blank value. On Windows, `set X=` (cmd) and `$env:X = ""` (PowerShell) delete the variable instead, so the `high` default would come back. `off` (any case) now leaves the field out; blank still works as a property or command-line argument.
 - **T2 Overview chip.** The plan named two call sites (Coach chip, Workout button). A third workout-planning prompt was found in `Overview.jsx` ("If the data is incomplete, ask me what you need"), with the same over-asking pattern. It now uses the shared prompt too; its label is unchanged.
 - **T2 without "Base loads on what I actually lifted."** The first T2 draft kept phase 1's sentence. It overrode the T3 planning rules (replacements got the old barbell loads), so it was removed after the experiment in Verification (approved 2026-11-29).
-- **T6, other chips** (added at the user's request, after review). The intent had left the other chips out of scope. Meal idea dropped "Ask about missing constraints rather than guessing". A second copy of that prompt was found in `Nutrition.jsx` (**Ask for a meal idea**), so the text moved to `coachPrompts.js` as `MEAL_IDEA_PROMPT`, used by both; the built bundle contains it once. Weekly review was tested in three trimmed versions and kept as it was (see Verification).
+- **T6, other chips** (added at the user's request, after review). The intent had left the other chips out of scope. Meal idea dropped "Ask about missing constraints rather than guessing". A second copy of that prompt was found in `Nutrition.jsx` (**Ask for a meal idea**), so the text moved to `coachPrompts.js` as `MEAL_IDEA_PROMPT`, used by both; the built bundle contains it once. Weekly review was first kept long after three trimmed versions slipped on today; later, at the user's request for simple chips, it was cut to its sections, and T7 was added to make up most of the difference (see Verification).
+- **T7, today's meals line.** "Meals today: none logged yet." became "Meals today: none logged yet (the day is in progress)." It is the line the simple weekly review tripped on. `CoachContextBuilderTest` pins the new line.
 - **T3 equipment override.** The end-to-end run (below) planned barbell lifts from the history although Equipment listed none. T3 gained a sentence: listed equipment overrides what past exercises imply, and those are replaced with the closest exercise the listed equipment allows (raised in review, approved 2026-11-29). After the re-run below showed replacements inheriting the barbell loads, a second sentence was added: a replacement is a different exercise and gets an effort target and a light first set, not the old load (approved 2026-11-29).
 - **T3 became its own section** (approved 2026-11-29, after the experiments below). The rules moved out of the `COACH_RULES` paragraph into `CoachPrompts.PLANNING_RULES`, a `PLANNING A WORKOUT` bullet section between the coach rules and READING THE TRACKER DATA. `COACH_RULES` is back to its phase 1 text. The load bullet now uses the softer wording: "Never carry a load over from an unrelated exercise. For a replacement of a logged exercise, use the old load only as a reference: start lighter and give an effort target". The system prompt is 4111 characters.
 
@@ -56,7 +57,7 @@ None in behaviour. Six decisions changed while building, before review; spec.md 
   - **Reading:** layout fixed the equipment rule; neither layout nor an example stops the model from carrying the old load over to a close variant.
   - **C (A with a softer load bullet):** "Never carry a load over from an unrelated exercise. For a replacement of a logged exercise, use the old load only as a reference: start lighter and give an effort target (for example, 2–3 reps in reserve)." 4111 characters. Equipment 3 of 3 ✔. Loads: never lighter (C1 raised them to 102.5 / 77.5 kg; C2 and C3 kept 100 / 75 / 70 kg), but C2 and C3 gave every main lift a 2–3 RIR target. Chosen over A for the effort targets.
 - **Final check, built as specified** (2026-11-29; T3 as its own section with the softer bullet; the live system prompt is byte-identical to variant C; the shared prompt via `POST /api/coach`, 3 runs, 16–41 s):
-  - **Backend:** `mvnw package` with all tests: 199 tests, 0 failures.
+  - **Backend:** all tests pass. A full `mvnw test` after T7 ran 131 tests, 0 failures (130 before plus the T5 timeout test). Totals of 199 and 200 reported during the session double-counted stale surefire report files.
   - **Run 1:** plan within the listed equipment (Smith squat and bench, cable row) ✔. Loads carried over (100 / 75 / ~70 kg) ✘; 2–3 RIR only as a fallback "if the Smith machine cannot hold 100 kg".
   - **Run 2:** one question only ("what weight increments your Smith machine uses"), no plan. Allowed by T2.
   - **Run 3:** within the listed equipment ✔ (but pull-ups and hanging knee raises with no bar listed). Started lighter, the first run to do so: Smith squat ~90 kg (90 % of 100), Smith bench ~60 kg (80 % of 75), cable row by effort, 2–3 RIR on every lift ✔. One slip ✘: it quoted the last OHP as 65 kg (the data says 47.5 kg).
@@ -92,11 +93,19 @@ None in behaviour. Six decisions changed while building, before review; spec.md 
     - **Trimmed** ("Write my weekly review: what the logs show, wins, gaps in tracking, and one to three actions for next week."): counted today's training 3 of 3, but 2 of 3 listed today's not-yet-logged meals as a tracking gap.
     - **Trimmed + "of the last 7 completed days":** never called today a gap, but left today's training out in 3 of 3 ("not part of the week reviewed"). One run renamed the 23rd's squat "Smith machine squat".
     - **Trimmed + "Include any training logged today":** counted today's training 3 of 3, but 1 of 3 still called today's meals a gap, and one run invented a body-weight "target range".
-    - **Result:** Weekly review keeps its phase 1 text.
+    - **Result:** Weekly review first kept its phase 1 text; superseded by the simple chip plus T7 (see the experiments below).
   - **Meal idea** (nothing logged today, so the whole target was left).
     - **Current text** ("…Ask about missing constraints rather than guessing."): three questions in every run. 2 of 3 gave a meal; run 2 only asked.
     - **Trimmed text:** at most one question per run. 2 of 3 gave a meal; run 2 asked one question only. Run 3's remaining-macro arithmetic was right. Run 1 made up "350 kcal burned during today's workout".
     - **Result:** adopted (T6).
+- **Experiment: weekly review without the weight-trend and targets sentences** (2026-11-29; gpt-oss-20b, high; today's synthetic workout logged again, then the sandbox DB restored from a backup; 3 runs per version).
+  - **Normal data:** the current chip and the chip without "Do not infer a weight trend…" and "Do not change my calorie or macro targets…" both counted today's training 3 of 3, never called today a gap, changed no targets, and invented no weight trend. The targets sentence's only visible effect was a closing "your targets remain unchanged; let me know…" line (2 of 3).
+  - **One weigh-in only** (8 of 9 deleted for this check): the data itself says "no trend can be computed (fewer than two weigh-ins in the window)". Both versions said there was no trend in 6 of 6 runs.
+  - **Reading:** both sentences are redundant with the system rules and the data.
+- **Experiment: today's meals line** (straight to LM Studio, same request shape; the simple chip "Write my weekly review: what the logs show, wins, gaps in tracking, and one to three actions for next week."). With training today and no meals, TODAY SO FAR says "Meals today: none logged yet." without the "(the day is in progress)" that the empty-day line has.
+  - **Line as built:** 1 of 3 left today's training out of the week; none called today a gap. Earlier, via the API, the same chip called today a gap in 2 of 3.
+  - **"Meals today: none logged yet (the day is in progress).":** today's training counted in 6 of 6; 1 of 6 still listed "no meals logged today" as a gap. One run also misread the 23rd's lifts as Smith squat and cable row.
+  - **Reading:** the qualifier roughly halves the "today" slips for the simple chip, but the long chip still had none.
 - **Not run:** several gpt-oss runs on the user's real-style question.
 
 ## Incidents

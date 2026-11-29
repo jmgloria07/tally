@@ -303,7 +303,8 @@ public class CoachContextBuilder {
             return;
         }
         if (d.todayMeals().isEmpty()) {
-            out.append("Meals today: none logged yet.\n");
+            // see T7: without the qualifier, reviews listed today's not-yet-logged meals as a tracking gap.
+            out.append("Meals today: none logged yet (the day is in progress).\n");
         } else {
             DayNutrition t = CoachStats.nutrition(d.today(), d.todayMeals());
             out.append("Meals today: ").append(t.meals()).append(" so far — ")

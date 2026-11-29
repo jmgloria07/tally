@@ -38,7 +38,8 @@
 - [x] `CoachContextBuilder.systemPrompt`: `Equipment` profile line (T1).
 - [x] `CoachPrompts.PLANNING_RULES`: T3 section (first built as sentences in `COACH_RULES`; see post-build.md).
 - [x] `application.properties`, `LmStudioClient`: `LM_STUDIO_TIMEOUT`, default 10 minutes, non-positive rejected (T5, added after review).
-- [x] `coachPrompts.js` `MEAL_IDEA_PROMPT`, used by `Coach.jsx` and `Nutrition.jsx` (T6, added after review); Weekly review tested and kept.
+- [x] `coachPrompts.js` `MEAL_IDEA_PROMPT`, used by `Coach.jsx` and `Nutrition.jsx`; `WEEKLY_REVIEW_PROMPT` simplified (T6, added after review).
+- [x] `CoachContextBuilder`: today's meals line says the day is in progress (T7, added after review).
 - [x] `LmStudioClient` + `application.properties`: `reasoning_effort` (T4).
 - [x] `Goals.jsx`: Equipment textarea (T1).
 - [x] `coachPrompts.js`; `Coach.jsx`, `Workout.jsx`, `Overview.jsx` import it (T2).
