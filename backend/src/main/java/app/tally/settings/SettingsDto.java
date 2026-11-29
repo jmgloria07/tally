@@ -18,6 +18,7 @@ public final class SettingsDto {
             String goal,
             String dietaryPreferences,
             String injuriesLimitations,
+            String equipment,
             String coachingStyle) {
 
         public static Response from(Settings s) {
@@ -29,11 +30,15 @@ public final class SettingsDto {
                     s.goal(),
                     s.dietaryPreferences(),
                     s.injuriesLimitations(),
+                    s.equipment(),
                     s.coachingStyle());
         }
     }
 
-    /** {@code PUT} body: replaces all eight settings. Validated on construction (spec §7.3). */
+    /**
+     * {@code PUT} body: replaces all nine settings. Validated on construction (spec §7.3). A missing optional text
+     * field is stored as {@code ""}, so a client that predates {@code equipment} still works (see T1).
+     */
     public record Request(
             Double caloriesTarget,
             Double proteinTarget,
@@ -42,6 +47,7 @@ public final class SettingsDto {
             String goal,
             String dietaryPreferences,
             String injuriesLimitations,
+            String equipment,
             String coachingStyle) {
 
         public Request {
@@ -52,12 +58,13 @@ public final class SettingsDto {
             goal = Checks.text(goal, "Goal", 2000, false);
             dietaryPreferences = Checks.text(dietaryPreferences, "Dietary preferences", 1000, false);
             injuriesLimitations = Checks.text(injuriesLimitations, "Injuries / limitations", 1000, false);
+            equipment = Checks.text(equipment, "Equipment", 1000, false);
             coachingStyle = Checks.text(coachingStyle, "Coaching style", 1000, false);
         }
 
         Settings toSettings() {
             return new Settings(caloriesTarget, proteinTarget, carbsTarget, fatTarget, goal,
-                    dietaryPreferences, injuriesLimitations, coachingStyle);
+                    dietaryPreferences, injuriesLimitations, equipment, coachingStyle);
         }
     }
 }

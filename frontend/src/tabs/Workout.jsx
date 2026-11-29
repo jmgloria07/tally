@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { PLAN_WORKOUT_PROMPT } from '../coachPrompts.js';
 import { daysBefore, fmt, plural, todayLocal } from '../format.js';
 import { useLoad } from '../useLoad.js';
 import { toast } from '../components/Toast.jsx';
@@ -179,11 +180,7 @@ export default function Workout({ authEpoch, askCoach }) {
           <button
             type="button"
             className="button button-outline full-width"
-            onClick={() =>
-              askCoach(
-                'Help me plan my next workout based on my recent sessions. Base loads on what I actually lifted. Ask for any missing details before making assumptions.',
-              )
-            }
+            onClick={() => askCoach(PLAN_WORKOUT_PROMPT)}
           >
             Review with AI coach
           </button>

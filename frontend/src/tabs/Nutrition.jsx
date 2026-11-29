@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { api } from '../api.js';
+import { MEAL_IDEA_PROMPT } from '../coachPrompts.js';
 import { fmt, numberToInput, plural, toNumber, todayLocal } from '../format.js';
 import { useLoad } from '../useLoad.js';
 import { toast } from '../components/Toast.jsx';
-
-const MEAL_IDEA_PROMPT =
-  "Suggest a meal that fits what's left of today's targets and my dietary preferences. Ask about missing constraints rather than guessing.";
 
 function emptyForm() {
   return { mealDate: todayLocal(), food: '', calories: '', proteinG: '', carbsG: '', fatG: '', notes: '' };

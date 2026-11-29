@@ -29,7 +29,7 @@ class SettingsApiTests extends IntegrationTest {
                 .andExpect(content().json("""
                         {"caloriesTarget": 2000, "proteinTarget": 150, "carbsTarget": 220, "fatTarget": 60,
                          "goal": "Build strength and improve body composition", "dietaryPreferences": "",
-                         "injuriesLimitations": "",
+                         "injuriesLimitations": "", "equipment": "",
                          "coachingStyle": "Practical, direct, encouraging; prioritize consistency over perfection."}
                         """, org.springframework.test.json.JsonCompareMode.STRICT));
         assertThat(count("settings")).isZero();
@@ -40,15 +40,40 @@ class SettingsApiTests extends IntegrationTest {
         mvc.perform(put("/api/settings").cookie(cookie).contentType(MediaType.APPLICATION_JSON).content("""
                         {"caloriesTarget": 2100.0, "proteinTarget": 112.5, "carbsTarget": 200, "fatTarget": 70,
                          "goal": "  Get stronger  ", "dietaryPreferences": "No peanuts\\nLow lactose",
-                         "injuriesLimitations": "", "coachingStyle": "Direct"}"""))
+                         "injuriesLimitations": "", "equipment": " Dumbbells 2.5-22.5 kg\\nCable ",
+                         "coachingStyle": "Direct"}"""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.caloriesTarget").value(2100))
-                .andExpect(jsonPath("$.goal").value("Get stronger"));
+                .andExpect(jsonPath("$.goal").value("Get stronger"))
+                .andExpect(jsonPath("$.equipment").value("Dumbbells 2.5-22.5 kg\nCable"));
 
-        assertThat(count("settings")).isEqualTo(8);
+        assertThat(count("settings")).isEqualTo(9);
         assertThat(value("calories_target")).isEqualTo("2100");
         assertThat(value("protein_target")).isEqualTo("112.5");
         assertThat(value("dietary_preferences")).isEqualTo("No peanuts\nLow lactose");
+        assertThat(value("equipment")).isEqualTo("Dumbbells 2.5-22.5 kg\nCable");
+    }
+
+    /** Coach tuning T1: a client that predates the field still saves; equipment is stored empty. */
+    @Test
+    void putWithoutEquipmentStoresItEmpty() throws Exception {
+        mvc.perform(put("/api/settings").cookie(cookie).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"caloriesTarget": 2000, "proteinTarget": 150, "carbsTarget": 220, "fatTarget": 60,
+                         "goal": "Get stronger", "dietaryPreferences": "", "injuriesLimitations": "",
+                         "coachingStyle": "Direct"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.equipment").value(""));
+
+        assertThat(value("equipment")).isEmpty();
+    }
+
+    @Test
+    void putRejectsEquipmentOver1000Characters() throws Exception {
+        mvc.perform(put("/api/settings").cookie(cookie).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"caloriesTarget": 2000, "proteinTarget": 150, "carbsTarget": 220, "fatTarget": 60,
+                         "equipment": "%s"}""".formatted("x".repeat(1001))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.startsWith("Equipment")));
     }
 
     @Test

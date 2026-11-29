@@ -227,16 +227,32 @@ class CoachContextBuilderTest extends IntegrationTest {
     @Test
     void systemPromptHasRulesThenLabeledProfile() {
         jdbc.update("INSERT INTO settings (key, value) VALUES ('injuries_limitations', 'Left knee\nNo deep lunges')");
+        jdbc.update("INSERT INTO settings (key, value) VALUES ('equipment', 'Dumbbells 2.5-22.5 kg\nCable, 5 kg steps')");
 
         String prompt = builder.build(NOON).systemPrompt();
 
         assertThat(prompt).startsWith("You are Tally, a practical fitness and habit coach.");
         assertThat(prompt)
+                // Coach tuning T3: equipment wins over history; no loads from unrelated exercises; effort targets.
+                .contains("""
+                        PLANNING A WORKOUT
+
+                        - When equipment is listed in the profile, plan only with that equipment. It overrides any \
+                        equipment implied by past exercises: replace those with the closest exercise the listed \
+                        equipment allows.
+                        - Never carry a load over from an unrelated exercise. For a replacement of a logged \
+                        exercise, use the old load only as a reference: start lighter and give an effort target \
+                        (for example, 2–3 reps in reserve).
+                        - For an exercise with no recorded sets, give an effort target (for example, 2–3 reps in \
+                        reserve) and a light first set instead of a weight.""")
                 .contains("Start from the AT A GLANCE section.")
                 .contains("never work out a date from a line's position")
                 .contains("Training logged today counts as this week's training.")
                 .contains("TODAY SO FAR is in progress")
                 .contains("A completed day with no meals logged is missing data, not fasting or zero intake.");
+        assertThat(prompt).doesNotContain("Never carry a load over from a different exercise."); // left COACH_RULES
+        assertThat(prompt.indexOf("appropriate technique instead.\n\nPLANNING A WORKOUT")).isPositive();
+        assertThat(prompt.indexOf("PLANNING A WORKOUT")).isLessThan(prompt.indexOf("READING THE TRACKER DATA"));
         assertThat(prompt.indexOf("READING THE TRACKER DATA")).isLessThan(prompt.indexOf("OUTPUT FORMATTING"));
         assertThat(prompt).endsWith("""
                 USER PROFILE (set by the user in Goals & Preferences)
@@ -245,6 +261,9 @@ class CoachContextBuilderTest extends IntegrationTest {
                 Injuries / limitations:
                   Left knee
                   No deep lunges
+                Equipment:
+                  Dumbbells 2.5-22.5 kg
+                  Cable, 5 kg steps
                 Coaching style: Practical, direct, encouraging; prioritize consistency over perfection.
                 Daily targets: 2000 kcal, protein 150 g, carbs 220 g, fat 60 g""");
     }

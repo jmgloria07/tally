@@ -27,7 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Calls LM Studio's OpenAI-compatible API with Spring's {@link RestClient} (spec §8.1-8.3, §8.7; RestClient spec
  * R1-R5). One blocking request per chat turn, no streaming, no {@code max_tokens} (so reasoning models are not cut
- * off before answering).
+ * off before answering). Sends {@code reasoning_effort} when configured (coach-tuning T4; default {@code high}).
  *
  * <p>The model is chosen per request from what LM Studio has <em>loaded</em>, via its REST API
  * ({@code GET /api/v0/models}, which reports each model's load state). See {@link ModelPicker} and decision D6.
@@ -45,6 +45,7 @@ public class LmStudioClient {
     }
 
     static final double TEMPERATURE = 0.55;
+    static final String REASONING_OFF = "off";
     static final String NO_MODEL_LOADED =
             "LM Studio is running but no model is loaded. Load one in LM Studio and try again.";
     private static final String UNEXPECTED = "LM Studio returned an unexpected response.";
@@ -62,16 +63,27 @@ public class LmStudioClient {
     /** LM Studio's own REST API list, e.g. {@code http://127.0.0.1:1234/api/v0/models}. */
     private final String nativeModelsUrl;
     private final String configuredModel;
+    /**
+     * {@code low}, {@code medium} or {@code high}, passed through unchecked. Blank or {@code off} leaves the field
+     * out: Windows shells delete an env var set to empty, so {@code off} is the way to disable it there (see T4).
+     */
+    private final String reasoningEffort;
     private final Duration timeout;
 
     public LmStudioClient(
             @Value("${tally.lm-studio.base-url}") String baseUrl,
             @Value("${tally.lm-studio.model:}") String configuredModel,
+            @Value("${tally.lm-studio.reasoning-effort:}") String reasoningEffort,
             @Value("${tally.lm-studio.timeout}") Duration timeout) {
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         String root = this.baseUrl.endsWith("/v1") ? this.baseUrl.substring(0, this.baseUrl.length() - 3) : this.baseUrl;
         this.nativeModelsUrl = root + "/api/v0/models";
         this.configuredModel = configuredModel == null ? "" : configuredModel.strip();
+        String effort = reasoningEffort == null ? "" : reasoningEffort.strip();
+        this.reasoningEffort = effort.equalsIgnoreCase(REASONING_OFF) ? "" : effort;
+        if (timeout == null || timeout.isZero() || timeout.isNegative()) { // see T5
+            throw new IllegalArgumentException("LM_STUDIO_TIMEOUT must be positive, for example 180s or 10m.");
+        }
         this.timeout = timeout;
         HttpClient transport = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
         this.chatClient = restClient(transport, timeout);
@@ -94,6 +106,9 @@ public class LmStudioClient {
         body.put("messages", messages);
         body.put("temperature", TEMPERATURE);
         body.put("stream", false);
+        if (!reasoningEffort.isEmpty()) {
+            body.put("reasoning_effort", reasoningEffort); // see T4
+        }
         String requestJson = json.writeValueAsString(body); // see R4
 
         Reply response = send(true, () -> chatClient.post()
@@ -223,7 +238,8 @@ public class LmStudioClient {
             }
             if (chat && hasCause(e, HttpTimeoutException.class)) {
                 throw new LlmException(HttpStatus.GATEWAY_TIMEOUT,
-                        "The model took longer than " + describe(timeout) + ". Try a shorter question.");
+                        "The model took longer than " + describe(timeout)
+                                + ". Try a shorter question, or raise LM_STUDIO_TIMEOUT for a slower model."); // T5
             }
             throw unreachable();
         }

@@ -20,6 +20,7 @@ function toForm(s) {
     goal: s.goal,
     dietaryPreferences: s.dietaryPreferences,
     injuriesLimitations: s.injuriesLimitations,
+    equipment: s.equipment ?? '',
     coachingStyle: s.coachingStyle,
   };
 }
@@ -120,6 +121,16 @@ export default function Goals({ authEpoch, onLogout }) {
                 rows={3}
                 maxLength={1000}
                 placeholder="Optional. Include only what you want your coach to consider."
+              />
+            </label>
+            <label className="field">
+              Equipment you train with
+              <textarea
+                value={form.equipment}
+                onChange={set('equipment')}
+                rows={2}
+                maxLength={1000}
+                placeholder="e.g. Condo gym: dumbbells 2.5–22.5 kg, cable in 5 kg steps, Smith machine, bench"
               />
             </label>
             <label className="field">

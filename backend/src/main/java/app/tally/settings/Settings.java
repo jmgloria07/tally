@@ -9,5 +9,6 @@ public record Settings(
         String goal,
         String dietaryPreferences,
         String injuriesLimitations,
+        String equipment,
         String coachingStyle) {
 }

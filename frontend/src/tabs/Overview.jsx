@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { PLAN_WORKOUT_PROMPT } from '../coachPrompts.js';
 import { fmt, percent } from '../format.js';
 import { useLoad } from '../useLoad.js';
 import Progress from '../components/Progress.jsx';
@@ -9,11 +10,7 @@ const OVERVIEW_CHIPS = [
     label: 'What should I focus on?',
     prompt: 'Look at my recent logs. What is one useful thing I should focus on next?',
   },
-  {
-    label: 'Plan my next workout',
-    prompt:
-      'Help me plan my next workout based on my recent workout log. If the data is incomplete, ask me what you need.',
-  },
+  { label: 'Plan my next workout', prompt: PLAN_WORKOUT_PROMPT },
 ];
 
 const ACTIVITY_ICONS = { workout: ['↗', ''], meal: ['◉', 'food'], weighIn: ['⌁', 'weight'] };
