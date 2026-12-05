@@ -24,7 +24,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.function.BiFunction;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
@@ -372,16 +371,22 @@ public class CoachContextBuilder {
                 + " kcal and protein " + oneDecimal(s.avgProtein()) + " g on logged days";
     }
 
+    /** Describes a total against its target; {@link #difference} or {@link #remaining}. */
+    @FunctionalInterface
+    private interface TargetComparison {
+        String describe(double total, double target);
+    }
+
     /** "1250 of 2000 kcal (750 under); protein 80 of 150 g (70 under); carbs …; fat …". */
-    private static String versusTargets(DayNutrition n, Settings s, BiFunction<Double, Double, String> compare) {
+    private static String versusTargets(DayNutrition n, Settings s, TargetComparison compare) {
         return oneDecimal(n.calories()) + " of " + oneDecimal(s.caloriesTarget()) + " kcal ("
-                + compare.apply(n.calories(), s.caloriesTarget()) + "); protein "
+                + compare.describe(n.calories(), s.caloriesTarget()) + "); protein "
                 + oneDecimal(n.protein()) + " of " + oneDecimal(s.proteinTarget()) + " g ("
-                + compare.apply(n.protein(), s.proteinTarget()) + "); carbs "
+                + compare.describe(n.protein(), s.proteinTarget()) + "); carbs "
                 + oneDecimal(n.carbs()) + " of " + oneDecimal(s.carbsTarget()) + " g ("
-                + compare.apply(n.carbs(), s.carbsTarget()) + "); fat "
+                + compare.describe(n.carbs(), s.carbsTarget()) + "); fat "
                 + oneDecimal(n.fat()) + " of " + oneDecimal(s.fatTarget()) + " g ("
-                + compare.apply(n.fat(), s.fatTarget()) + ")";
+                + compare.describe(n.fat(), s.fatTarget()) + ")";
     }
 
     /** For a completed day: "750 under", "150 over" or "at target". */
