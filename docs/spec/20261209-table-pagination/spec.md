@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft — awaiting review |
+| **Status** | Approved |
 | **Source** | [intent.md](intent.md) |
 | **Plan** | [plan.md](plan.md) |
 | **Amends** | [`../.initial/spec.md`](../.initial/spec.md) I5 (workout history size), §7.2 (list endpoints and the `limit` clamp), §7.4 (list response shape), §9.2 (refetch after a mutation; data per tab), §9.4 *History* (paged), §9.5 (list updated by refetch), §9.8 (Body Metrics chart source) |
@@ -156,15 +156,15 @@ Existing tests: `MealAndWeighInApiTests` and `WorkoutApiTests` read the list fro
 
 ## 5. Acceptance checklist
 
-- [ ] `GET /api/meals`, `/api/weigh-ins` and `/api/workouts` return `{items, total}` and honour `page` and `size` per P1.
-- [ ] `mvnw test` passes, including `ListPagingApiTests`; `npm run build` succeeds.
-- [ ] In the sandbox, with more rows than the old caps (e.g. 160+ meals): the oldest entry is reachable by paging, and the count shows the true total.
-- [ ] Prev / Next and the position text are right on the first, a middle and the last page; Prev and Next disable at the ends.
-- [ ] Changing rows per page goes to page 1, and the choice survives a reload; each list remembers its own.
-- [ ] Switching tabs and back opens page 1.
-- [ ] Creating an entry while on page 3 shows page 1; editing on page 3 stays on page 3; deleting the only row on the last page shows the new last page.
-- [ ] Nutrition's stat cards, the Body Metrics chart and Workout's "of last 7" match Overview, and update after a save or delete.
-- [ ] While a page loads the rows stay, dimmed; a failed page load (server stopped) keeps the rows and shows the error.
-- [ ] The pager is hidden with 10 or fewer entries, and wraps cleanly on a phone-width screen.
-- [ ] A workout on page 2 can be edited and saved; the "finish or discard" rule still disables Edit while a draft exists.
-- [ ] README updated where it lists what the browser stores.
+- [x] `GET /api/meals`, `/api/weigh-ins` and `/api/workouts` return `{items, total}` and honour `page` and `size` per P1.
+- [x] `mvnw test` passes, including `ListPagingApiTests`; `npm run build` succeeds.
+- [x] In the sandbox, with more rows than the old caps (e.g. 160+ meals): the oldest entry is reachable by paging, and the count shows the true total.
+- [x] Prev / Next and the position text are right on the first, a middle and the last page; Prev and Next disable at the ends.
+- [x] Changing rows per page goes to page 1, and the choice survives a reload; each list remembers its own.
+- [x] Switching tabs and back opens page 1.
+- [x] Creating an entry while on page 3 shows page 1; editing on page 3 stays on page 3; deleting the only row on the last page shows the new last page.
+- [x] Nutrition's stat cards, the Body Metrics chart and Workout's "of last 7" match Overview, and update after a save or delete.
+- [x] While a page loads the rows stay, dimmed; a failed page load (server stopped) keeps the rows and shows the error.
+- [x] The pager is hidden with 10 or fewer entries, and wraps cleanly on a phone-width screen.
+- [x] A workout on page 2 can be edited and saved; the "finish or discard" rule still disables Edit while a draft exists.
+- ~~README updated where it lists what the browser stores.~~ Dropped by the user (post-build.md).

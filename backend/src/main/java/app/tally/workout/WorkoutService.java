@@ -2,11 +2,12 @@ package app.tally.workout;
 
 import app.tally.common.ClockConfig;
 import app.tally.common.NotFoundException;
+import app.tally.common.PageResponse;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,10 +29,8 @@ public class WorkoutService {
     }
 
     @Transactional(readOnly = true)
-    public List<WorkoutDto.Response> recent(int limit) {
-        return repository.findAllByOrderByWorkoutDateDescIdDesc(PageRequest.of(0, limit)).stream()
-                .map(WorkoutDto.Response::from)
-                .toList();
+    public PageResponse<WorkoutDto.Response> page(Pageable pageable) {
+        return PageResponse.of(repository.findPageByOrderByWorkoutDateDescIdDesc(pageable), WorkoutDto.Response::from);
     }
 
     /**

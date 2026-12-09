@@ -30,10 +30,10 @@ class MealAndWeighInApiTests extends IntegrationTest {
 
         mvc.perform(get("/api/meals").cookie(cookie))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].food").value("Rice"))
-                .andExpect(jsonPath("$[0].carbsG").value(0.0))
-                .andExpect(jsonPath("$[1].food").value("Oats"))
-                .andExpect(jsonPath("$[1].createdAt").value("2026-11-20T12:00:00"));
+                .andExpect(jsonPath("$.items[0].food").value("Rice"))
+                .andExpect(jsonPath("$.items[0].carbsG").value(0.0))
+                .andExpect(jsonPath("$.items[1].food").value("Oats"))
+                .andExpect(jsonPath("$.items[1].createdAt").value("2026-11-20T12:00:00"));
 
         mvc.perform(put("/api/meals/" + id).cookie(cookie).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"mealDate\":\"2026-11-19\",\"food\":\"Oatmeal\",\"calories\":450}"))

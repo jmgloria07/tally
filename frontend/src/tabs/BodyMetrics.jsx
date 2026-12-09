@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { api } from '../api.js';
-import { daysBefore, fmt, numberToInput, plural, toNumber, todayLocal } from '../format.js';
+import { fmt, numberToInput, plural, toNumber, todayLocal } from '../format.js';
 import { useLoad } from '../useLoad.js';
+import { usePagedList } from '../usePagedList.js';
+import Pager from '../components/Pager.jsx';
 import { toast } from '../components/Toast.jsx';
 import WeightChart from '../components/WeightChart.jsx';
 
@@ -9,25 +11,17 @@ function emptyForm() {
   return { weighDate: todayLocal(), weightKg: '', notes: '' };
 }
 
-function sortWeighIns(list) {
-  return [...list].sort((a, b) => b.weighDate.localeCompare(a.weighDate) || b.id - a.id);
-}
-
 export default function BodyMetrics({ authEpoch }) {
-  const weighIns = useLoad(() => api('/api/weigh-ins'), authEpoch);
+  // The trend chart comes from the dashboard, not the paged list (see P4).
+  const weighIns = usePagedList('/api/weigh-ins', 'weighIns', 20, authEpoch);
+  const dashboard = useLoad(() => api('/api/dashboard'), authEpoch);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [message, setMessage] = useState({ text: '', type: '' });
   const [saving, setSaving] = useState(false);
 
-  const list = weighIns.data || [];
-  const today = todayLocal();
-  const chartStart = daysBefore(today, 29);
-  const chartPoints = list
-    .filter((w) => w.weighDate >= chartStart && w.weighDate <= today)
-    .slice()
-    .reverse()
-    .map((w) => ({ date: w.weighDate, weightKg: w.weightKg }));
+  const list = weighIns.items || [];
+  const chart = dashboard.data;
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -53,7 +47,10 @@ export default function BodyMetrics({ authEpoch }) {
       const saved = editingId
         ? await api(`/api/weigh-ins/${editingId}`, { method: 'PUT', body })
         : await api('/api/weigh-ins', { method: 'POST', body });
-      weighIns.setData((l) => sortWeighIns([saved, ...(l || []).filter((w) => w.id !== saved.id)]));
+      // A new weigh-in may belong on any page: show the first; an edit stays on this page (see P7).
+      if (editingId) weighIns.refetch();
+      else weighIns.firstPage();
+      dashboard.reload();
       setEditingId(null);
       setForm(emptyForm());
       setMessage({ text: 'Saved.', type: 'success' });
@@ -76,7 +73,8 @@ export default function BodyMetrics({ authEpoch }) {
         return;
       }
     }
-    weighIns.setData((l) => (l || []).filter((x) => x.id !== w.id));
+    weighIns.refetch();
+    dashboard.reload();
     if (editingId === w.id) cancelEdit();
   }
 
@@ -140,7 +138,7 @@ export default function BodyMetrics({ authEpoch }) {
         <article className="panel trend-panel">
           <div className="eyebrow">RECENT TREND</div>
           <h3>Weight, last 30 days</h3>
-          <WeightChart points={chartPoints} today={today} />
+          <WeightChart points={chart?.weightLast30 ?? []} today={chart?.today ?? todayLocal()} />
         </article>
       </div>
 
@@ -150,10 +148,10 @@ export default function BodyMetrics({ authEpoch }) {
             <div className="eyebrow">HISTORY</div>
             <h3>Weigh-ins</h3>
           </div>
-          <span className="table-count">{plural(list.length, 'entry', 'entries')}</span>
+          <span className="table-count">{plural(weighIns.total ?? 0, 'entry', 'entries')}</span>
         </div>
         {weighIns.error && <div className="form-message error history-message">{weighIns.error}</div>}
-        <div className="table-wrap">
+        <div className={`table-wrap${weighIns.refreshing ? ' refreshing' : ''}`}>
           <table className="stack">
             <thead>
               <tr>
@@ -192,6 +190,7 @@ export default function BodyMetrics({ authEpoch }) {
             </tbody>
           </table>
         </div>
+        <Pager list={weighIns} />
       </article>
     </section>
   );

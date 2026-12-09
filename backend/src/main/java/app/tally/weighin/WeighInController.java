@@ -1,7 +1,7 @@
 package app.tally.weighin;
 
 import app.tally.common.Checks;
-import java.util.List;
+import app.tally.common.PageResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -25,9 +25,11 @@ public class WeighInController {
         this.weighInService = weighInService;
     }
 
+    /** One page, newest first, with the total (see P1, P2). */
     @GetMapping
-    public List<WeighInDto.Response> list(@RequestParam(required = false) Integer limit) {
-        return weighInService.recent(Checks.clampLimit(limit, 100));
+    public PageResponse<WeighInDto.Response> list(@RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+        return weighInService.page(Checks.pageRequest(page, size));
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)

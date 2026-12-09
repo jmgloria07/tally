@@ -26,7 +26,7 @@
 
 ## M0 — Spec
 
-- [ ] `intent.md`, `spec.md`, `plan.md` in `docs/spec/20261209-table-pagination/`.
+- [x] `intent.md`, `spec.md`, `plan.md` in `docs/spec/20261209-table-pagination/`.
 
 **Done when:** the spec is reviewed and the status is Approved.
 
@@ -35,25 +35,25 @@
 ## M1 — Table pagination (P1–P8)
 
 Backend:
-- [ ] `common.PageResponse<T>` with a factory from `Page<E>` + mapper (P3).
-- [ ] `Checks.pageRequest(page, size)`; `clampLimit` removed; `MAX_LIST_LIMIT` → `MAX_PAGE_SIZE` (P1, P3).
-- [ ] `MealRepository`, `WeighInRepository`, `WorkoutRepository`: a `Page`-returning query, newest first; the dashboard's `List` queries untouched (P3).
-- [ ] `MealService`, `WeighInService`, `WorkoutService`: `page(PageRequest)` returning `PageResponse<…Dto.Response>`, replacing `recent(int)` (P2).
-- [ ] The three controllers: `page`/`size` parameters instead of `limit` (P1).
-- [ ] `ChecksTest`, `ListPagingApiTests`; `MealAndWeighInApiTests` and `WorkoutApiTests` read `items` (§3).
+- [x] `common.PageResponse<T>` with a factory from `Page<E>` + mapper (P3).
+- [x] `Checks.pageRequest(page, size)`; `clampLimit` removed; `MAX_LIST_LIMIT` → `MAX_PAGE_SIZE` (P1, P3).
+- [x] `MealRepository`, `WeighInRepository`, `WorkoutRepository`: a `Page`-returning query, newest first; the dashboard's `List` queries untouched (P3).
+- [x] `MealService`, `WeighInService`, `WorkoutService`: `page(Pageable)` returning `PageResponse<…Dto.Response>`, replacing `recent(int)` (P2).
+- [x] The three controllers: `page`/`size` parameters instead of `limit` (P1).
+- [x] `ChecksTest`, `ListPagingApiTests`; `MealAndWeighInApiTests` and `WorkoutApiTests` read `items` (§3).
 
 Frontend:
-- [ ] `useLoad.js`: `reload()` (P8).
-- [ ] `usePagedList.js`: page, remembered size, stale-response guard, loading/error, past-the-end fallback, `refetch`, `firstPage` (P5, P6, P8).
-- [ ] `components/Pager.jsx` + `style.css`: position text, Prev/Next, rows-per-page select, hidden at `total ≤ 10`, wrap at ≤560 px, dimmed rows while loading (P5, P6).
-- [ ] `Nutrition.jsx`: paged meals, stats and targets from the dashboard, no `/api/settings` call, `sortMeals` removed (P4, P7).
-- [ ] `BodyMetrics.jsx`: paged weigh-ins, chart from `weightLast30`/`today`, `sortWeighIns` removed (P4, P7).
-- [ ] `Workout.jsx`: paged history, "of last 7" from `workoutDaysLast7`, create / edit / save-as-new / delete refetch per P7; `sortWorkouts` removed from `workoutDraft.js` (P4, P7).
-- [ ] Heading counts show `total` (P5).
+- [x] `useLoad.js`: `reload()` (P8).
+- [x] `usePagedList.js`: page, remembered size, stale-response guard, loading/error, past-the-end fallback, `refetch`, `firstPage` (P5, P6, P8).
+- [x] `components/Pager.jsx` + `style.css`: position text, Prev/Next, rows-per-page select, hidden at `total ≤ 10`, wrap at ≤560 px, dimmed rows while loading (P5, P6).
+- [x] `Nutrition.jsx`: paged meals, stats and targets from the dashboard, no `/api/settings` call, `sortMeals` removed (P4, P7).
+- [x] `BodyMetrics.jsx`: paged weigh-ins, chart from `weightLast30`/`today`, `sortWeighIns` removed (P4, P7).
+- [x] `Workout.jsx`: paged history, "of last 7" from `workoutDaysLast7`, create / edit / save-as-new / delete refetch per P7; `sortWorkouts` removed from `workoutDraft.js` (P4, P7).
+- [x] Heading counts show `total` (P5).
 
 Docs:
-- [ ] README: the Architecture diagram's browser `localStorage` box lists the rows-per-page choice alongside draft and chat.
-- [ ] `post-build.md`: differences, additions, verification results (sandbox only, never `data/tally.db`).
+- ~~README: the Architecture diagram's browser `localStorage` box lists the rows-per-page choice alongside draft and chat.~~ Dropped by the user (post-build.md).
+- [x] `post-build.md`: differences, additions, verification results (sandbox only, never `data/tally.db`).
 
 **Done when:**
 - `mvnw test` passes and `npm run build` succeeds;

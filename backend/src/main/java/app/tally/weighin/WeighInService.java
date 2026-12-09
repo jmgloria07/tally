@@ -2,9 +2,9 @@ package app.tally.weighin;
 
 import app.tally.common.ClockConfig;
 import app.tally.common.NotFoundException;
+import app.tally.common.PageResponse;
 import java.time.Clock;
-import java.util.List;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,10 +20,8 @@ public class WeighInService {
     }
 
     @Transactional(readOnly = true)
-    public List<WeighInDto.Response> recent(int limit) {
-        return repository.findAllByOrderByWeighDateDescIdDesc(PageRequest.of(0, limit)).stream()
-                .map(WeighInDto.Response::from)
-                .toList();
+    public PageResponse<WeighInDto.Response> page(Pageable pageable) {
+        return PageResponse.of(repository.findPageByOrderByWeighDateDescIdDesc(pageable), WeighInDto.Response::from);
     }
 
     @Transactional

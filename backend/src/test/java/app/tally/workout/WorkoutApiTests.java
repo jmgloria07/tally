@@ -44,7 +44,8 @@ class WorkoutApiTests extends IntegrationTest {
         assertThat(created.get("id").asLong()).isPositive();
         assertThat(created.get("createdAt").asString()).isEqualTo("2026-11-20T12:00:00");
 
-        JsonNode listed = body(mvc.perform(get("/api/workouts").cookie(cookie)).andExpect(status().isOk())).get(0);
+        JsonNode listed = body(mvc.perform(get("/api/workouts").cookie(cookie)).andExpect(status().isOk()))
+                .get("items").get(0);
         assertThat(listed.get("workoutDate").asString()).isEqualTo("2026-11-18");
         assertThat(listed.get("notes").asString()).isEqualTo("Felt strong");
         JsonNode press = listed.get("exercises").get(0);
