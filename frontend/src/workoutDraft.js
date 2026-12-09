@@ -137,7 +137,3 @@ export function validateDraft(draft) {
   if (Object.keys(errors).length > 0) return { errors, payload: null };
   return { errors, payload: { workoutDate: draft.workoutDate, notes: draft.notes.trim(), exercises } };
 }
-
-export function sortWorkouts(list) {
-  return [...list].sort((a, b) => b.workoutDate.localeCompare(a.workoutDate) || b.id - a.id);
-}

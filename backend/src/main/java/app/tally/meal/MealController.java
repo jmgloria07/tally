@@ -1,7 +1,7 @@
 package app.tally.meal;
 
 import app.tally.common.Checks;
-import java.util.List;
+import app.tally.common.PageResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -25,9 +25,11 @@ public class MealController {
         this.mealService = mealService;
     }
 
+    /** One page, newest first, with the total (see P1, P2). */
     @GetMapping
-    public List<MealDto.Response> list(@RequestParam(required = false) Integer limit) {
-        return mealService.recent(Checks.clampLimit(limit, 150));
+    public PageResponse<MealDto.Response> list(@RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+        return mealService.page(Checks.pageRequest(page, size));
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)

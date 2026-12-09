@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.UUID;
+import org.springframework.data.domain.PageRequest;
 
 /**
  * Hand-written request validation (spec I6). Every method trims or normalizes its input and throws
@@ -11,7 +12,8 @@ import java.util.UUID;
  */
 public final class Checks {
 
-    public static final int MAX_LIST_LIMIT = 500;
+    public static final int DEFAULT_PAGE_SIZE = 20;
+    public static final int MAX_PAGE_SIZE = 500;
 
     private Checks() {
     }
@@ -81,9 +83,17 @@ public final class Checks {
         return trimmed.toLowerCase();
     }
 
-    public static int clampLimit(Integer limit, int defaultLimit) {
-        int value = limit == null ? defaultLimit : limit;
-        return Math.max(1, Math.min(MAX_LIST_LIMIT, value));
+    /**
+     * Paging parameters of a list endpoint (see P1): {@code page} is 0-based and must not be negative;
+     * {@code size} defaults to {@value #DEFAULT_PAGE_SIZE} and is clamped to 1..{@value #MAX_PAGE_SIZE}.
+     */
+    public static PageRequest pageRequest(Integer page, Integer size) {
+        int pageIndex = page == null ? 0 : page;
+        if (pageIndex < 0) {
+            throw new ValidationException("Page must be 0 or more");
+        }
+        int pageSize = size == null ? DEFAULT_PAGE_SIZE : Math.max(1, Math.min(MAX_PAGE_SIZE, size));
+        return PageRequest.of(pageIndex, pageSize);
     }
 
     private static String plain(double number) {

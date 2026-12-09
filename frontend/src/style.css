@@ -40,6 +40,7 @@ body {
 
 button,
 input,
+select,
 textarea {
   font: inherit
 }
@@ -50,6 +51,7 @@ button {
 
 button:focus-visible,
 input:focus-visible,
+select:focus-visible,
 textarea:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 3px
@@ -1010,6 +1012,76 @@ td strong {
 .delete-button:hover {
   background: #3a2925;
   color: #f0a17d
+}
+
+/* Paged lists (see P5, P6) */
+.table-panel {
+  scroll-margin-top: 12px
+}
+
+.refreshing {
+  opacity: .55;
+  transition: opacity .15s
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 12px 21px;
+  border-top: 1px solid #282f31;
+  font: 10px var(--mono);
+  color: #859188
+}
+
+.pager-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px
+}
+
+.pager-size select {
+  border-radius: 8px;
+  border: 1px solid #303a3b;
+  background: #101517;
+  color: #e7eee8;
+  padding: 6px 8px;
+  color-scheme: dark
+}
+
+.pager-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px
+}
+
+.pager-position {
+  white-space: nowrap
+}
+
+.pager button:disabled,
+.pager select:disabled {
+  cursor: default
+}
+
+@media (max-width:850px) {
+  .pager-size select {
+    min-height: 44px
+  }
+}
+
+@media (max-width:560px) {
+  .pager {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px 15px
+  }
+
+  .pager-nav {
+    justify-content: space-between
+  }
 }
 
 .nutrition-stats {

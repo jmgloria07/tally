@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { PLAN_WORKOUT_PROMPT } from '../coachPrompts.js';
-import { daysBefore, fmt, plural, todayLocal } from '../format.js';
+import { fmt, plural, todayLocal } from '../format.js';
 import { useLoad } from '../useLoad.js';
+import { usePagedList } from '../usePagedList.js';
+import Pager from '../components/Pager.jsx';
 import { toast } from '../components/Toast.jsx';
 import {
   asNewDraft,
@@ -12,7 +14,6 @@ import {
   newExercise,
   newSet,
   persistDraft,
-  sortWorkouts,
   touch,
   validateDraft,
 } from '../workoutDraft.js';
@@ -20,7 +21,9 @@ import {
 const IDLE = { saving: false, error: '', missing: false };
 
 export default function Workout({ authEpoch, askCoach }) {
-  const history = useLoad(() => api('/api/workouts'), authEpoch);
+  // Training days come from the dashboard, not the paged history (see P4).
+  const history = usePagedList('/api/workouts', 'workouts', 10, authEpoch);
+  const dashboard = useLoad(() => api('/api/dashboard'), authEpoch);
   const [initial] = useState(loadDraft);
   const [draft, setDraft] = useState(initial.draft);
   const [status, setStatus] = useState(IDLE);
@@ -75,7 +78,10 @@ export default function Workout({ authEpoch, askCoach }) {
         current.mode === 'new'
           ? await api('/api/workouts', { method: 'POST', body: { ...payload, submissionId: current.submissionId } })
           : await api(`/api/workouts/${current.workoutId}`, { method: 'PUT', body: payload });
-      history.setData((list) => sortWorkouts([saved, ...(list || []).filter((w) => w.id !== saved.id)]));
+      // A new workout may belong on any page: show the first; an edit stays on this page (see P7).
+      if (current.mode === 'new') history.firstPage();
+      else history.refetch();
+      dashboard.reload();
       setDraft(null); // only after the server confirmed
       setStatus(IDLE);
       toast(current.mode === 'new' ? 'Workout saved' : 'Workout updated');
@@ -107,15 +113,12 @@ export default function Workout({ authEpoch, askCoach }) {
       }
       toast('That workout was already deleted');
     }
-    history.setData((list) => (list || []).filter((w) => w.id !== workout.id));
+    history.refetch();
+    dashboard.reload();
   }
 
-  const workouts = history.data || [];
-  const today = todayLocal();
-  const weekStart = daysBefore(today, 6);
-  const trainingDays = new Set(
-    workouts.filter((w) => w.workoutDate >= weekStart && w.workoutDate <= today).map((w) => w.workoutDate),
-  ).size;
+  const workouts = history.items || [];
+  const trainingDays = dashboard.data?.workoutDaysLast7 ?? 0;
 
   return (
     <section className="page">
@@ -193,13 +196,13 @@ export default function Workout({ authEpoch, askCoach }) {
             <div className="eyebrow">HISTORY</div>
             <h3>Recent sessions</h3>
           </div>
-          <span className="table-count">{plural(workouts.length, 'session', 'sessions')}</span>
+          <span className="table-count">{plural(history.total ?? 0, 'session', 'sessions')}</span>
         </div>
         {history.error && <div className="form-message error history-message">{history.error}</div>}
         {draft && workouts.length > 0 && (
           <div className="form-message history-message">Finish or discard your current workout first to edit another.</div>
         )}
-        <div className="history-list">
+        <div className={`history-list${history.refreshing ? ' refreshing' : ''}`}>
           {workouts.length === 0 && !history.loading ? (
             <div className="empty-cell">No workouts logged yet.</div>
           ) : (
@@ -215,6 +218,7 @@ export default function Workout({ authEpoch, askCoach }) {
             ))
           )}
         </div>
+        <Pager list={history} />
       </article>
     </section>
   );

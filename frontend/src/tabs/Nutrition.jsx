@@ -3,30 +3,27 @@ import { api } from '../api.js';
 import { MEAL_IDEA_PROMPT } from '../coachPrompts.js';
 import { fmt, numberToInput, plural, toNumber, todayLocal } from '../format.js';
 import { useLoad } from '../useLoad.js';
+import { usePagedList } from '../usePagedList.js';
+import Pager from '../components/Pager.jsx';
 import { toast } from '../components/Toast.jsx';
 
 function emptyForm() {
   return { mealDate: todayLocal(), food: '', calories: '', proteinG: '', carbsG: '', fatG: '', notes: '' };
 }
 
-function sortMeals(list) {
-  return [...list].sort((a, b) => b.mealDate.localeCompare(a.mealDate) || b.id - a.id);
-}
-
 export default function Nutrition({ authEpoch, askCoach }) {
-  // Both requests start on mount, in parallel.
-  const meals = useLoad(() => api('/api/meals'), authEpoch);
-  const settings = useLoad(() => api('/api/settings'), authEpoch);
+  // Both requests start on mount, in parallel. Today's totals and the targets come from the dashboard (see P4).
+  const meals = usePagedList('/api/meals', 'meals', 20, authEpoch);
+  const dashboard = useLoad(() => api('/api/dashboard'), authEpoch);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [message, setMessage] = useState({ text: '', type: '' });
   const [saving, setSaving] = useState(false);
 
-  const list = meals.data || [];
-  const today = todayLocal();
-  const todays = list.filter((m) => m.mealDate === today);
-  const total = (key) => todays.reduce((n, m) => n + Number(m[key] || 0), 0);
-  const s = settings.data;
+  const list = meals.items || [];
+  const totals = dashboard.data?.todayTotals;
+  const targets = dashboard.data?.targets;
+  const total = (key) => totals?.[key] ?? 0;
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -68,7 +65,10 @@ export default function Nutrition({ authEpoch, askCoach }) {
       const saved = editingId
         ? await api(`/api/meals/${editingId}`, { method: 'PUT', body })
         : await api('/api/meals', { method: 'POST', body });
-      meals.setData((l) => sortMeals([saved, ...(l || []).filter((m) => m.id !== saved.id)]));
+      // A new meal may belong on any page: show the first; an edit stays on this page (see P7).
+      if (editingId) meals.refetch();
+      else meals.firstPage();
+      dashboard.reload();
       setEditingId(null);
       setForm(emptyForm());
       setMessage({ text: 'Saved.', type: 'success' });
@@ -91,7 +91,8 @@ export default function Nutrition({ authEpoch, askCoach }) {
         return;
       }
     }
-    meals.setData((l) => (l || []).filter((m) => m.id !== meal.id));
+    meals.refetch();
+    dashboard.reload();
     if (editingId === meal.id) cancelEdit();
   }
 
@@ -106,10 +107,10 @@ export default function Nutrition({ authEpoch, askCoach }) {
       </div>
 
       <div className="stats-grid nutrition-stats">
-        <StatCard label="CALORIES" value={fmt(total('calories'))} unit="kcal today" target={s && `of ${fmt(s.caloriesTarget)} kcal`} />
-        <StatCard label="PROTEIN" value={fmt(total('proteinG'), 1)} unit="g today" target={s && `of ${fmt(s.proteinTarget)} g`} />
-        <StatCard label="CARBS" value={fmt(total('carbsG'), 1)} unit="g today" target={s && `of ${fmt(s.carbsTarget)} g`} />
-        <StatCard label="FAT" value={fmt(total('fatG'), 1)} unit="g today" target={s && `of ${fmt(s.fatTarget)} g`} />
+        <StatCard label="CALORIES" value={fmt(total('calories'))} unit="kcal today" target={targets && `of ${fmt(targets.calories)} kcal`} />
+        <StatCard label="PROTEIN" value={fmt(total('proteinG'), 1)} unit="g today" target={targets && `of ${fmt(targets.proteinG)} g`} />
+        <StatCard label="CARBS" value={fmt(total('carbsG'), 1)} unit="g today" target={targets && `of ${fmt(targets.carbsG)} g`} />
+        <StatCard label="FAT" value={fmt(total('fatG'), 1)} unit="g today" target={targets && `of ${fmt(targets.fatG)} g`} />
       </div>
 
       <div className="content-grid form-layout">
@@ -188,10 +189,10 @@ export default function Nutrition({ authEpoch, askCoach }) {
             <div className="eyebrow">HISTORY</div>
             <h3>Recent meals</h3>
           </div>
-          <span className="table-count">{plural(list.length, 'entry', 'entries')}</span>
+          <span className="table-count">{plural(meals.total ?? 0, 'entry', 'entries')}</span>
         </div>
         {meals.error && <div className="form-message error history-message">{meals.error}</div>}
-        <div className="table-wrap">
+        <div className={`table-wrap${meals.refreshing ? ' refreshing' : ''}`}>
           <table className="stack">
             <thead>
               <tr>
@@ -236,6 +237,7 @@ export default function Nutrition({ authEpoch, askCoach }) {
             </tbody>
           </table>
         </div>
+        <Pager list={meals} />
       </article>
     </section>
   );

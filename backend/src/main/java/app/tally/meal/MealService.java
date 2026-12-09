@@ -2,9 +2,9 @@ package app.tally.meal;
 
 import app.tally.common.ClockConfig;
 import app.tally.common.NotFoundException;
+import app.tally.common.PageResponse;
 import java.time.Clock;
-import java.util.List;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,10 +20,8 @@ public class MealService {
     }
 
     @Transactional(readOnly = true)
-    public List<MealDto.Response> recent(int limit) {
-        return repository.findAllByOrderByMealDateDescIdDesc(PageRequest.of(0, limit)).stream()
-                .map(MealDto.Response::from)
-                .toList();
+    public PageResponse<MealDto.Response> page(Pageable pageable) {
+        return PageResponse.of(repository.findPageByOrderByMealDateDescIdDesc(pageable), MealDto.Response::from);
     }
 
     @Transactional

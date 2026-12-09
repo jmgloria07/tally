@@ -1,7 +1,7 @@
 package app.tally.workout;
 
 import app.tally.common.Checks;
-import java.util.List;
+import app.tally.common.PageResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -25,9 +25,11 @@ public class WorkoutController {
         this.workoutService = workoutService;
     }
 
+    /** One page, newest first, with the total (see P1, P2). */
     @GetMapping
-    public List<WorkoutDto.Response> list(@RequestParam(required = false) Integer limit) {
-        return workoutService.recent(Checks.clampLimit(limit, 100));
+    public PageResponse<WorkoutDto.Response> list(@RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+        return workoutService.page(Checks.pageRequest(page, size));
     }
 
     /** {@code 201} for a new workout, {@code 200} when the submissionId was already saved. */

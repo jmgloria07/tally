@@ -51,7 +51,7 @@ Cross-cutting rules:
 
 ## Frontend (`frontend/src/`)
 
-Plain React, no router, state library or chart library: keep it dependency-light (only `marked` + `DOMPurify`). `App.jsx` switches between `tabs/`. All calls go through `api.js` (JSON bodies, 401 → login overlay without discarding local state). `localStorage` goes through `storage.js`, which never throws. The in-progress workout (`workoutDraft.js`) and coach chat live in the browser; a draft is cleared only after the server confirms, and its `submissionId` makes retries idempotent. Model output is rendered via `markdown.js` (sanitized).
+Plain React; the only runtime dependencies so far are `marked` + `DOMPurify`, with no router, state or chart library. Adding a dependency is fine when it's necessary or clearly the better fit: say why in the feature's spec (what it does that a few lines of our own code wouldn't). `App.jsx` switches between `tabs/`. All calls go through `api.js` (JSON bodies, 401 → login overlay without discarding local state). `localStorage` goes through `storage.js`, which never throws. The in-progress workout (`workoutDraft.js`) and coach chat live in the browser; a draft is cleared only after the server confirms, and its `submissionId` makes retries idempotent. Model output is rendered via `markdown.js` (sanitized).
 
 ## Data and secrets guardrails
 
