@@ -44,7 +44,7 @@ Later features follow the same pattern in their own folder, for example [`docs/s
 |---|---|
 | Backend | Spring Boot 4 on JDK 21: Spring MVC, Spring Security, Spring Data JPA |
 | Database | SQLite (`sqlite-jdbc` + Hibernate community SQLite dialect) |
-| Frontend | React + Vite. No router, state library, or chart library |
+| Frontend | React + Vite |
 | LLM | LM Studio's OpenAI-compatible API, called with Spring `RestClient` |
 | Packaging | One jar: the Vite build is served as Spring static resources |
 
