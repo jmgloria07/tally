@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved (2026-12-14) |
 | **Source** | [intent.md](intent.md) |
 | **Plan** | [plan.md](plan.md) |
 | **Amends** | [`../.initial/spec.md`](../.initial/spec.md) I3 (the clock can be fixed for benchmark runs; B2). [`../20261124-tally-sandbox/spec.md`](../20261124-tally-sandbox/spec.md) S5 (the seed takes an optional date; B3). Phase 1 D6 is **not** amended: the app still never loads a model. |

@@ -37,13 +37,13 @@
 
 ## M1 — App hooks (B2, B6)
 
-- [ ] `ClockConfig.clock()`: reads `tally.clock.fixed`. If it is blank, the system clock as before. Otherwise `Clock.fixed` in the system zone, with one startup WARN. An unparseable value fails startup and names the key (B2).
-- [ ] `application.properties`: `tally.clock.fixed=`, with a comment that it is for sandbox and benchmark runs and has no environment variable (B2).
-- [ ] `LmStudioClient.chat`: time the chat request; after a successful reply, log the B6 line from `usage` (and `completion_tokens_details.reasoning_tokens` when present), or `usage not reported`.
-- [ ] Tests, following spec §7:
+- [x] `ClockConfig.clock()`: reads `tally.clock.fixed`. If it is blank, the system clock as before. Otherwise `Clock.fixed` in the system zone, with one startup WARN. An unparseable value fails startup and names the key (B2).
+- [x] `application.properties`: `tally.clock.fixed=`, with a comment that it is for sandbox and benchmark runs and has no environment variable (B2).
+- [x] `LmStudioClient.chat`: time the chat request; after a successful reply, log the B6 line from `usage` (and `completion_tokens_details.reasoning_tokens` when present), or `usage not reported`.
+- [x] Tests, following spec §7:
   - clock from the property, blank gives the system clock, an invalid value fails startup;
   - in `LmStudioClientTest` against its fake LM Studio, using `OutputCaptureExtension`: the B6 line with counts, the `usage not reported` variant, and neither prompt nor answer text in the output.
-- [ ] README:
+- [x] README:
   - Development: one line on `--tally.clock.fixed`;
   - LLM notes: the Configuration bullet mentions the per-reply token line.
 

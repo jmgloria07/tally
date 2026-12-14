@@ -9,9 +9,12 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -52,6 +55,7 @@ public class LmStudioClient {
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
     private static final Duration MODELS_TIMEOUT = Duration.ofSeconds(5);
     private static final Duration HEALTH_TIMEOUT = Duration.ofSeconds(2);
+    private static final Logger log = LoggerFactory.getLogger(LmStudioClient.class);
 
     // see R2: one JDK transport, one RestClient per read timeout.
     private final RestClient chatClient;
@@ -111,6 +115,8 @@ public class LmStudioClient {
         }
         String requestJson = json.writeValueAsString(body); // see R4
 
+        // nanoTime, not the injected Clock: under a fixed clock (coach-bench B2) every reply would read 0 s.
+        long started = System.nanoTime();
         Reply response = send(true, () -> chatClient.post()
                 .uri(baseUrl + "/chat/completions")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -119,12 +125,15 @@ public class LmStudioClient {
                 .retrieve()
                 .onStatus(status -> true, (request, resp) -> { }) // see R3
                 .toEntity(String.class));
+        Duration elapsed = Duration.ofNanos(System.nanoTime() - started);
         if (response.status() >= 400) {
             throw httpError(response);
         }
+        JsonNode reply;
         String content;
         try {
-            JsonNode contentNode = json.readTree(response.body()).path("choices").path(0).path("message").get("content");
+            reply = json.readTree(response.body());
+            JsonNode contentNode = reply.path("choices").path(0).path("message").get("content");
             if (contentNode == null || !contentNode.isString()) {
                 throw new LlmException(HttpStatus.BAD_GATEWAY, UNEXPECTED);
             }
@@ -137,7 +146,30 @@ public class LmStudioClient {
             throw new LlmException(HttpStatus.BAD_GATEWAY,
                     "The model returned no answer (only reasoning). Try again or shorten the conversation.");
         }
+        log.info("{}", replyLine(model, reply.path("usage"), elapsed)); // see B6
         return answer;
+    }
+
+    /**
+     * One line per coach reply with LM Studio's token counts and the request time, so a benchmark can compute
+     * tokens/s on the replies it scores (see coach-bench B6). Never any message text: only the model id, counts
+     * and seconds.
+     */
+    static String replyLine(String model, JsonNode usage, Duration elapsed) {
+        StringBuilder line = new StringBuilder("Coach reply: model=").append(model);
+        JsonNode prompt = usage.get("prompt_tokens");
+        JsonNode completion = usage.get("completion_tokens");
+        if (prompt != null && prompt.isIntegralNumber() && completion != null && completion.isIntegralNumber()) {
+            line.append(" prompt_tokens=").append(prompt.asLong())
+                    .append(" completion_tokens=").append(completion.asLong());
+            JsonNode reasoning = usage.path("completion_tokens_details").get("reasoning_tokens");
+            if (reasoning != null && reasoning.isIntegralNumber()) {
+                line.append(" reasoning_tokens=").append(reasoning.asLong());
+            }
+        } else {
+            line.append(" usage not reported");
+        }
+        return line.append(String.format(Locale.ROOT, " elapsed=%.1fs", elapsed.toMillis() / 1000.0)).toString();
     }
 
     /** Never throws: if LM Studio can't be reached or answers badly, reports offline. */
