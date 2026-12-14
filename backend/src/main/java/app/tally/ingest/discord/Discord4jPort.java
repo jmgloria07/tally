@@ -1,5 +1,6 @@
 package app.tally.ingest.discord;
 
+import discord4j.common.ReactorResources;
 import discord4j.common.util.Snowflake;
 import discord4j.core.DiscordClient;
 import discord4j.core.GatewayDiscordClient;
@@ -28,6 +29,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import reactor.core.Disposable;
 import reactor.core.Disposables;
+import reactor.netty.resources.ConnectionProvider;
 import reactor.util.retry.Retry;
 
 /**
@@ -40,7 +42,15 @@ public class Discord4jPort implements DiscordPort {
     private static final Logger log = LoggerFactory.getLogger(Discord4jPort.class);
     private static final Duration CALL_TIMEOUT = Duration.ofSeconds(30);
     private static final Duration HISTORY_TIMEOUT = Duration.ofMinutes(2);
+    /**
+     * REST connections idle in the pool are closed by us before Discord's edge resets them. Discord4J's default
+     * pool keeps them forever, and between rescans (15 min) Discord sent a TCP RST that reactor-netty logged as a
+     * "Connection reset" WARN. Nothing failed; this only stops the noise (see E4, post-build).
+     */
+    private static final Duration MAX_IDLE = Duration.ofSeconds(45);
+    private static final Duration EVICT_EVERY = Duration.ofSeconds(30);
 
+    private final ConnectionProvider connections;
     private final DiscordClient client;
     private final Snowflake channelId;
     private final RestChannel restChannel;
@@ -48,7 +58,15 @@ public class Discord4jPort implements DiscordPort {
     private volatile GatewayDiscordClient gateway;
 
     public Discord4jPort(String token, String channelId) {
-        this.client = DiscordClient.create(token);
+        this.connections = ConnectionProvider.builder("tally-discord")
+                .maxIdleTime(MAX_IDLE)
+                .evictInBackground(EVICT_EVERY) // otherwise idle connections are only checked on the next acquire
+                .build();
+        this.client = DiscordClient.builder(token)
+                .setReactorResources(ReactorResources.builder()
+                        .httpClient(ReactorResources.newHttpClient(connections)) // keeps Discord4J's client defaults
+                        .build())
+                .build();
         this.channelId = Snowflake.of(channelId);
         this.restChannel = client.getChannelById(this.channelId);
     }
@@ -85,8 +103,12 @@ public class Discord4jPort implements DiscordPort {
     public void stop() {
         subscriptions.dispose();
         GatewayDiscordClient connected = gateway;
-        if (connected != null) {
-            connected.logout().block(CALL_TIMEOUT);
+        try {
+            if (connected != null) {
+                connected.logout().block(CALL_TIMEOUT);
+            }
+        } finally {
+            connections.disposeLater().block(CALL_TIMEOUT); // stops the background eviction task
         }
     }
 
