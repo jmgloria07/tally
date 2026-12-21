@@ -20,6 +20,15 @@ public final class MealDto {
         }
     }
 
+    /** One day's totals for {@code GET /api/meals/daily-totals} (see N1). */
+    public record DailyTotals(String date, double calories, double proteinG, double carbsG, double fatG) {
+
+        public static DailyTotals from(LocalDate date, MealTotals totals) {
+            return new DailyTotals(IsoFormats.date(date), totals.calories(), totals.proteinG(), totals.carbsG(),
+                    totals.fatG());
+        }
+    }
+
     /** Create/update body, validated on construction (spec §7.3). */
     public record Request(String mealDate, String food, Double calories, Double proteinG, Double carbsG,
             Double fatG, String notes) {

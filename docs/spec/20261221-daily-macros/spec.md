@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Source** | [intent.md](intent.md) |
 | **Plan** | [plan.md](plan.md) |
 | **Amends** | [`../.initial/spec.md`](../.initial/spec.md) §7.2 (new endpoint), §9.5 (Nutrition stat cards show today); [table pagination](../20261209-table-pagination/spec.md) P4 (Nutrition's cards use `todayTotals`) |
@@ -33,7 +33,7 @@ Decisions use the prefix **N** (for "nutrition"). Code comments cite them as in 
 { "date": "2026-12-17", "calories": 2140.0, "proteinG": 151.5, "carbsG": 210.0, "fatG": 72.3 }
 ```
 - The sums of every meal whose `mealDate` is `date`, each rounded to one decimal place as `todayTotals` is. A day with no meals returns zeros, not `404`.
-- `date` is required. It's read as a string and checked with `Checks.date(value, "Date")`, so a missing or blank value → `400` `{"error": "Date is required"}`, and an unparsable one → `400` `{"error": "Date must be a valid date (YYYY-MM-DD)"}`. Those are the same messages a meal's own date gets.
+- `date` is required, but the controller declares it `@RequestParam(required = false) String date` and checks it with `Checks.date(value, "Date")`. Spring's own required-parameter check would throw `MissingServletRequestParameterException`, which `ApiErrorHandler` doesn't map, so it would come back as a 500. With the check in `Checks.date`, a missing or blank value → `400` `{"error": "Date is required"}`, and an unparsable one → `400` `{"error": "Date must be a valid date (YYYY-MM-DD)"}`. Those are the same messages a meal's own date gets.
 - Any date is accepted, including future ones. Future-dated rows are left out of the dashboard's weekly figures (phase 1 I3), but here the caller asked for that exact day, so they're included.
 - It lives in the `meal` package (`MealController` → `MealService`) and reuses `MealRepository.findByMealDateBetweenOrderByMealDateDescIdDesc(date, date)`, so no new query.
 - **Why a new endpoint and not `?date=` on `/api/dashboard`:** the dashboard also returns weekly averages, the weight chart and recent activity, none of which depend on the chosen day. Recomputing them on every arrow click is waste, and it would blur what the dashboard is for (the Overview). **Why required, with no default to today:** the only caller always sends a date, so a default would only hide a frontend bug.
@@ -48,12 +48,12 @@ Decisions use the prefix **N** (for "nutrition"). Code comments cite them as in 
 **N3. The form's date is the day the cards show.**
 - The four stat cards show N1's totals for the "Log food" form's `mealDate`. Targets still come from `/api/dashboard` (P4). Only today's targets exist, so a past day is compared against them, with no note on the cards (intent, Constraints).
 - The form's date starts as the browser's local date (`todayLocal()`), as it already does. **Behaviour change:** under P4 the cards used the server's "today". The browser and the server only disagree when the phone and the PC are in different time zones, and the form already used the browser's date.
-- While the date field is empty (cleared on desktop), the cards show today. The form's `required` attribute still blocks saving.
+- **Shown day:** `shownDate = form.mealDate || todayLocal()`. While the date field is empty (cleared on desktop), the shown day is today. The cards (N3), the stepper and the Today button (N5), the card text (N6), the form heading (N7) and the fetch (N8) all work from `shownDate`, never from `form.mealDate` directly. So ‹ on an empty field steps back from today, and Today stays hidden. The form's `required` attribute still blocks saving with an empty date.
 - **Why the form's date and not a separate picker:** when backfilling a day, the day you're adding meals to is the day you want to see, and it needs no second date control. The risk is logging a meal to a day you were only looking at. N5 and N7 address it.
 
 **N4. The date stays put; Edit and Cancel save and restore it.**
 - **After a save** (create or edit), the form clears every field **except** the date. Backfilling three meals for one day means choosing that day once. This replaces resetting to today.
-- **Edit** sets the date to the meal's date (as it does now), so the cards show that meal's day. The date shown before Edit is remembered.
+- **Edit** sets the date to the meal's date (as it does now), so the cards show that meal's day. The date shown before Edit is remembered **only when Edit starts from new-entry mode**. Clicking Edit on another meal while already editing keeps the date remembered the first time, so Cancel still goes back to where you were before any editing.
 - **Cancel**, and deleting the meal being edited, restore the remembered date. **Saving** an edit keeps the edited meal's date, so the cards show the day that just changed.
 - The date resets to today whenever the tab mounts. Tabs unmount when you leave them (phase 1 §9.2), so switching tabs or reloading starts on today. Nothing goes in `localStorage`.
 - **Why not remember the day:** coming back days later still set to an old date makes logging to the wrong day more likely.
@@ -131,8 +131,8 @@ Everything under "not in this change" in [intent.md](intent.md). The README does
 |---|---|---|---|
 | N1 | Endpoint | `GET /api/meals/daily-totals?date=`; `date` required; zeros for an empty day; future dates allowed | 2026-12-21 |
 | N2 | Shared sum | One summing and rounding routine in `meal`, used by N1 and the dashboard's `todayTotals` | 2026-12-21 |
-| N3 | Shown day | The form's `mealDate`; empty → today; compared against today's targets | 2026-12-21 |
-| N4 | Date persistence | Kept after a save; Edit remembers and Cancel restores; today on every mount; no `localStorage` | 2026-12-21 |
+| N3 | Shown day | `shownDate = form.mealDate \|\| today`, used by N5–N8; compared against today's targets | 2026-12-21 |
+| N4 | Date persistence | Kept after a save; the first Edit remembers it and Cancel restores it; today on every mount; no `localStorage` | 2026-12-21 |
 | N5 | Day stepper | `‹ date › Today` in the section heading; › stops at today; disabled while editing | 2026-12-21 |
 | N6 | Card wording | today / yesterday / `on Thu 17 Dec`; one short-date helper | 2026-12-21 |
 | N7 | Form heading | `Log food · <day>` when not today; `Editing <day>` | 2026-12-21 |
@@ -142,17 +142,19 @@ Everything under "not in this change" in [intent.md](intent.md). The README does
 
 ## 5. Acceptance checklist
 
-- [ ] `GET /api/meals/daily-totals?date=` returns a day's totals per N1, with `400`s for a missing or invalid date.
-- [ ] `mvnw test` passes, including `MealDailyTotalsTests` and the unchanged `DashboardApiTests`; `npm run build` succeeds.
-- [ ] In the sandbox: on opening Nutrition, the cards show today and match Overview.
-- [ ] ‹ steps back a day at a time and the cards match that day's meals in the table. › is disabled on today. **Today** appears only off today, and returns to it.
-- [ ] Typing a date into the form changes the cards. A future date with no meals shows zeros and `on <day>`.
-- [ ] The card text reads `today`, `yesterday` and `on <day>` correctly. A date in an earlier year shows the year.
-- [ ] Logging two meals for a past day: the date stays on that day after the first save, and the cards add each meal.
-- [ ] Edit on a meal from another day: the cards switch to it, and the stepper is disabled. Cancel restores the earlier date. Saving the edit keeps the meal's date and updates the cards. Deleting the meal being edited restores the earlier date.
-- [ ] The form heading reads `Log food` on today, `Log food · <day>` on another day, and `Editing <day>` in edit mode.
-- [ ] Deleting a meal on another day than the one shown leaves the cards correct.
-- [ ] Clicking ‹ quickly several times ends on the last day clicked, with its totals.
-- [ ] With the server stopped, changing the date shows `—` and an error. After restarting, changing the date again recovers.
-- [ ] Switching tabs and back shows today.
-- [ ] The stepper wraps cleanly at phone width.
+- [x] `GET /api/meals/daily-totals?date=` returns a day's totals per N1, with `400`s for a missing or invalid date.
+- [x] `mvnw test` passes, including `MealDailyTotalsTests` and the unchanged `DashboardApiTests`; `npm run build` succeeds.
+- [x] In the sandbox: on opening Nutrition, the cards show today and match Overview.
+- [x] ‹ steps back a day at a time and the cards match that day's meals in the table. › is disabled on today. **Today** appears only off today, and returns to it.
+- [x] Typing a date into the form changes the cards. A future date with no meals shows zeros and `on <day>`.
+- [x] The card text reads `today`, `yesterday` and `on <day>` correctly. A date in an earlier year shows the year.
+- [x] Logging two meals for a past day: the date stays on that day after the first save, and the cards add each meal.
+- [x] Edit on a meal from another day: the cards switch to it, and the stepper is disabled. Cancel restores the earlier date. Saving the edit keeps the meal's date and updates the cards. Deleting the meal being edited restores the earlier date.
+- [x] Edit on a meal from one day, then Edit on a meal from another day, then Cancel: the date goes back to the day shown before the first Edit.
+- [x] With the date field cleared (desktop): the cards and the heading show today, Today is hidden, and ‹ steps to yesterday.
+- [x] The form heading reads `Log food` on today, `Log food · <day>` on another day, and `Editing <day>` in edit mode.
+- [x] Deleting a meal on another day than the one shown leaves the cards correct.
+- [x] Clicking ‹ quickly several times ends on the last day clicked, with its totals.
+- [x] With the server stopped, changing the date shows `—` and an error. After restarting, changing the date again recovers.
+- [x] Switching tabs and back shows today.
+- [x] The stepper wraps cleanly at phone width.

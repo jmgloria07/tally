@@ -1,33 +1,50 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { MEAL_IDEA_PROMPT } from '../coachPrompts.js';
-import { fmt, numberToInput, plural, toNumber, todayLocal } from '../format.js';
+import { dayPhrase, daysAfter, daysBefore, fmt, numberToInput, plural, shortDay, toNumber, todayLocal } from '../format.js';
 import { useLoad } from '../useLoad.js';
 import { usePagedList } from '../usePagedList.js';
 import Pager from '../components/Pager.jsx';
 import { toast } from '../components/Toast.jsx';
 
-function emptyForm() {
-  return { mealDate: todayLocal(), food: '', calories: '', proteinG: '', carbsG: '', fatG: '', notes: '' };
+function emptyForm(mealDate = todayLocal()) {
+  return { mealDate, food: '', calories: '', proteinG: '', carbsG: '', fatG: '', notes: '' };
 }
 
 export default function Nutrition({ authEpoch, askCoach }) {
-  // Both requests start on mount, in parallel. Today's totals and the targets come from the dashboard (see P4).
-  const meals = usePagedList('/api/meals', 'meals', 20, authEpoch);
-  const dashboard = useLoad(() => api('/api/dashboard'), authEpoch);
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(() => emptyForm());
   const [editingId, setEditingId] = useState(null);
+  // The day shown before Edit, put back by Cancel (see N4).
+  const [dateBeforeEdit, setDateBeforeEdit] = useState(null);
   const [message, setMessage] = useState({ text: '', type: '' });
   const [saving, setSaving] = useState(false);
 
+  // The form's date is the day the cards show; a cleared date field means today (see N3).
+  const today = todayLocal();
+  const shownDate = form.mealDate || today;
+
+  // All three requests start on mount, in parallel. The targets come from the dashboard (see P4); the cards'
+  // totals come from the shown day (see N1, N8).
+  const meals = usePagedList('/api/meals', 'meals', 20, authEpoch);
+  const dashboard = useLoad(() => api('/api/dashboard'), authEpoch);
+  const day = useLoad(() => api(`/api/meals/daily-totals?date=${encodeURIComponent(shownDate)}`), authEpoch, shownDate);
+
   const list = meals.items || [];
-  const totals = dashboard.data?.todayTotals;
   const targets = dashboard.data?.targets;
-  const total = (key) => totals?.[key] ?? 0;
+  // While a new day loads, the previous day's numbers stay, dimmed, still labelled with their own day (see N8).
+  const cardsFailed = Boolean(day.error);
+  const cardsDate = cardsFailed ? shownDate : (day.data?.date ?? shownDate);
+  // On a narrow card the unit wraps under the number; keep the date itself on one line when it does.
+  const cardsPhrase = dayPhrase(cardsDate, today).replace(/^on (.+)$/, (_, date) => `on ${date.replaceAll(' ', '\u00a0')}`);
+  const cardValue = (key, digits) => (cardsFailed ? '—' : fmt(day.data?.[key] ?? 0, digits));
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const showDay = (date) => setForm((f) => ({ ...f, mealDate: date }));
 
   function startEdit(meal) {
+    // Remember the day only when Edit starts from a new entry, so Edit → Edit → Cancel still goes back to
+    // where you were before editing (see N4).
+    if (editingId === null) setDateBeforeEdit(shownDate);
     setEditingId(meal.id);
     setForm({
       mealDate: meal.mealDate,
@@ -44,7 +61,8 @@ export default function Nutrition({ authEpoch, askCoach }) {
 
   function cancelEdit() {
     setEditingId(null);
-    setForm(emptyForm());
+    setForm(emptyForm(dateBeforeEdit ?? shownDate));
+    setDateBeforeEdit(null);
     setMessage({ text: '', type: '' });
   }
 
@@ -69,8 +87,11 @@ export default function Nutrition({ authEpoch, askCoach }) {
       if (editingId) meals.refetch();
       else meals.firstPage();
       dashboard.reload();
+      day.reload();
       setEditingId(null);
-      setForm(emptyForm());
+      setDateBeforeEdit(null);
+      // Keep the date the meal was saved to, so backfilling a day means picking it once (see N4).
+      setForm(emptyForm(body.mealDate));
       setMessage({ text: 'Saved.', type: 'success' });
       toast(editingId ? 'Meal updated' : 'Meal saved');
     } catch (e) {
@@ -93,6 +114,7 @@ export default function Nutrition({ authEpoch, askCoach }) {
     }
     meals.refetch();
     dashboard.reload();
+    day.reload();
     if (editingId === meal.id) cancelEdit();
   }
 
@@ -104,21 +126,30 @@ export default function Nutrition({ authEpoch, askCoach }) {
           <h2>Nutrition</h2>
           <p className="subtle">Log meals and use estimates when exact labels aren't available.</p>
         </div>
+        <DayStepper date={shownDate} today={today} disabled={editingId !== null} onChange={showDay} />
       </div>
 
-      <div className="stats-grid nutrition-stats">
-        <StatCard label="CALORIES" value={fmt(total('calories'))} unit="kcal today" target={targets && `of ${fmt(targets.calories)} kcal`} />
-        <StatCard label="PROTEIN" value={fmt(total('proteinG'), 1)} unit="g today" target={targets && `of ${fmt(targets.proteinG)} g`} />
-        <StatCard label="CARBS" value={fmt(total('carbsG'), 1)} unit="g today" target={targets && `of ${fmt(targets.carbsG)} g`} />
-        <StatCard label="FAT" value={fmt(total('fatG'), 1)} unit="g today" target={targets && `of ${fmt(targets.fatG)} g`} />
+      <div className={`stats-grid nutrition-stats${day.loading && day.data ? ' refreshing' : ''}`}>
+        <StatCard label="CALORIES" value={cardValue('calories')} unit={`kcal ${cardsPhrase}`} target={targets && `of ${fmt(targets.calories)} kcal`} />
+        <StatCard label="PROTEIN" value={cardValue('proteinG', 1)} unit={`g ${cardsPhrase}`} target={targets && `of ${fmt(targets.proteinG)} g`} />
+        <StatCard label="CARBS" value={cardValue('carbsG', 1)} unit={`g ${cardsPhrase}`} target={targets && `of ${fmt(targets.carbsG)} g`} />
+        <StatCard label="FAT" value={cardValue('fatG', 1)} unit={`g ${cardsPhrase}`} target={targets && `of ${fmt(targets.fatG)} g`} />
       </div>
+      {cardsFailed && <div className="form-message error stats-message">{day.error}</div>}
 
       <div className="content-grid form-layout">
         <article className="panel form-panel">
           <div className="panel-heading">
             <div>
               <div className="eyebrow">{editingId ? 'EDIT ENTRY' : 'NEW ENTRY'}</div>
-              <h3>{editingId ? `Editing ${form.mealDate}` : 'Log food'}</h3>
+              {/* Name the day a new meal will go to whenever it isn't today (see N7). */}
+              <h3>
+                {editingId
+                  ? `Editing ${shortDay(shownDate, today)}`
+                  : shownDate === today
+                    ? 'Log food'
+                    : `Log food · ${shortDay(shownDate, today)}`}
+              </h3>
             </div>
             <span className="form-icon">◉</span>
           </div>
@@ -240,6 +271,48 @@ export default function Nutrition({ authEpoch, askCoach }) {
         <Pager list={meals} />
       </article>
     </section>
+  );
+}
+
+/**
+ * ‹ day › plus Today, stepping the form's date (see N5). › stops at today; a later date can still be typed into
+ * the form. Today keeps its space while hidden so the arrows never move under the pointer.
+ */
+function DayStepper({ date, today, disabled, onChange }) {
+  const onToday = date === today;
+  return (
+    <div className={`day-stepper${disabled ? ' is-disabled' : ''}`} role="group" aria-label="Day shown on the cards">
+      <button
+        type="button"
+        className="button button-outline day-step"
+        aria-label="Previous day"
+        disabled={disabled}
+        onClick={() => onChange(daysBefore(date, 1))}
+      >
+        ‹
+      </button>
+      <span className="day-stepper-label" aria-live="polite">
+        {shortDay(date, today)}
+      </span>
+      <button
+        type="button"
+        className="button button-outline day-step"
+        aria-label="Next day"
+        disabled={disabled || date >= today}
+        onClick={() => onChange(daysAfter(date, 1))}
+      >
+        ›
+      </button>
+      <button
+        type="button"
+        className={`button button-outline day-today${onToday ? ' is-hidden' : ''}`}
+        disabled={disabled || onToday}
+        aria-hidden={onToday}
+        onClick={() => onChange(today)}
+      >
+        Today
+      </button>
+    </div>
   );
 }
 

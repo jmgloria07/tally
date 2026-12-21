@@ -35,19 +35,19 @@
 ## M1 — Daily macros (N1–N8)
 
 Backend:
-- [ ] Shared day sum in the `meal` package; `DashboardService.totals` replaced by it (N2).
-- [ ] `MealService.dailyTotals(LocalDate)` and its response record (N1).
-- [ ] `MealController`: `GET /api/meals/daily-totals`, `date` read as a string and checked with `Checks.date` (N1).
-- [ ] `MealDailyTotalsTests`; `DashboardApiTests` passes unchanged (§3).
+- [x] Shared day sum in the `meal` package; `DashboardService.totals` replaced by it (N2).
+- [x] `MealService.dailyTotals(LocalDate)` and its response record (N1).
+- [x] `MealController`: `GET /api/meals/daily-totals`, `date` read as a string and checked with `Checks.date` (N1).
+- [x] `MealDailyTotalsTests`; `DashboardApiTests` passes unchanged (§3).
 
 Frontend:
-- [ ] `useLoad.js`: optional key argument that triggers a reload (N8).
-- [ ] `format.js`: short-date helper (`Thu 17 Dec`, year when not the current one) (N6).
-- [ ] `Nutrition.jsx`: cards from N1 for the form's date, targets from the dashboard (N3). The date is kept after a save, remembered on Edit and restored on Cancel or on deleting the edited meal (N4). Day stepper and Today button, disabled while editing (N5). Card text (N6), form headings (N7), dimmed while loading, `—` and a message on error, refetch after each change (N8).
-- [ ] `style.css`: stepper in the `section-intro`, wrapping at ≤560 px, ≥44 px targets (N5).
+- [x] `useLoad.js`: optional key argument that triggers a reload (N8).
+- [x] `format.js`: short-date helper (`Thu 17 Dec`, year when not the current one) (N6).
+- [x] `Nutrition.jsx`: cards from N1 for the form's date, targets from the dashboard (N3). The date is kept after a save, remembered on Edit and restored on Cancel or on deleting the edited meal (N4). Day stepper and Today button, disabled while editing (N5). Card text (N6), form headings (N7), dimmed while loading, `—` and a message on error, refetch after each change (N8).
+- [x] `style.css`: stepper in the `section-intro`, wrapping at ≤560 px, ≥44 px targets (N5).
 
 Docs:
-- [ ] `post-build.md`: differences, additions, verification results (sandbox only, never `data/tally.db`).
+- [x] `post-build.md`: differences, additions, verification results (sandbox only, never `data/tally.db`).
 
 **Done when:**
 - `mvnw test` passes and `npm run build` succeeds;

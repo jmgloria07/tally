@@ -1101,6 +1101,71 @@ td strong {
   justify-content: flex-start
 }
 
+/* Nutrition's day stepper and the cards' error line (see N5, N8) */
+.day-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0
+}
+
+.day-step {
+  padding: 8px 13px;
+  font-size: 16px;
+  line-height: 1
+}
+
+.day-stepper-label {
+  min-width: 8.5em;
+  text-align: center;
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 700;
+  color: #e7eee8;
+  white-space: nowrap
+}
+
+.day-today {
+  padding: 8px 13px
+}
+
+.day-today.is-hidden {
+  visibility: hidden
+}
+
+.day-stepper.is-disabled .day-stepper-label {
+  opacity: .55
+}
+
+.day-stepper button:disabled {
+  cursor: default
+}
+
+.stats-message {
+  margin: -6px 2px 14px
+}
+
+/* "kcal on Wed 17 Dec 2025" can't fit beside a four-digit number on a narrow card: let it wrap under the
+   number instead of overflowing (see N6). */
+.nutrition-stats .stat-value {
+  flex-wrap: wrap;
+  row-gap: 2px
+}
+
+.nutrition-stats .stat-value small {
+  white-space: normal
+}
+
+@media (max-width:560px) {
+  .day-stepper {
+    width: 100%
+  }
+
+  .day-stepper-label {
+    flex: 1
+  }
+}
+
 .trend-panel {
   display: flex;
   flex-direction: column
