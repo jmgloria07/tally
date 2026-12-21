@@ -23,7 +23,8 @@ Every feature starts as documents, before code, in `docs/spec/YYYYMMDD-<feature>
 
 - `intent.md` (why/what) → `spec.md` (normative, decisions with IDs and reasons) → `plan.md` (milestones, each with a checkable **Done when** gate) → `post-build.md` (differences from spec, additions, verification, incidents).
 - `spec.md` wins any conflict. A feature spec lists what it **Amends** in an earlier spec; `docs/spec/.initial/` is the phase 1 baseline (decision IDs like `C1`, `D6`, sections like `§8.4`).
-- Each feature has its own decision prefix (`R` rest-client, `E` discord-ingest, `S` tally-sandbox). Code comments cite them: `// see E4`, `(spec §7.3)`. Keep citing them in new code.
+- Each feature has its own decision prefix (`R` rest-client, `E` discord-ingest, `S` tally-sandbox), stated in its spec as "Decisions use the prefix **X**". Code comments cite them: `// see E4`, `(spec §7.3)`. Keep citing them in new code.
+- A new prefix is 1–3 uppercase letters and must not be in use already. Taken ones: `grep -rh "Decisions use the prefix" docs/spec`, plus `C`, `D`, `I` from phase 1. Use a free single letter when one fits the feature; otherwise use two or three letters that hint at it (`WK` for a workout feature). Never use bare `M`, which would read as a milestone (`M1`). IDs are the prefix plus a number (`WK3`), so a two-letter prefix never collides with a one-letter one.
 - Once a spec is **Approved**, record build-time differences in `post-build.md` and ask the user before editing the spec itself.
 - One milestone = one branch (`feature/<feature>`, or `feature/<feature>-m<N>-<slug>` for multi-milestone features) = one PR. Commit prefixes: `feature:`, `housekeeping:`, `chore:`. Push only after the user has reviewed and accepted.
 
