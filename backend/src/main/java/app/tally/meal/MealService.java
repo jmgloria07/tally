@@ -4,6 +4,7 @@ import app.tally.common.ClockConfig;
 import app.tally.common.NotFoundException;
 import app.tally.common.PageResponse;
 import java.time.Clock;
+import java.time.LocalDate;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +23,12 @@ public class MealService {
     @Transactional(readOnly = true)
     public PageResponse<MealDto.Response> page(Pageable pageable) {
         return PageResponse.of(repository.findPageByOrderByMealDateDescIdDesc(pageable), MealDto.Response::from);
+    }
+
+    /** Totals for every meal on {@code date}; zeros when there are none. Future dates included (see N1). */
+    @Transactional(readOnly = true)
+    public MealDto.DailyTotals dailyTotals(LocalDate date) {
+        return MealDto.DailyTotals.from(date, MealTotals.of(repository.findByMealDate(date)));
     }
 
     @Transactional

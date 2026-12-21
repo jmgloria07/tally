@@ -8,6 +8,7 @@ import app.tally.dashboard.DashboardDto.Macros;
 import app.tally.dashboard.DashboardDto.WeightPoint;
 import app.tally.meal.Meal;
 import app.tally.meal.MealRepository;
+import app.tally.meal.MealTotals;
 import app.tally.settings.Settings;
 import app.tally.settings.SettingsService;
 import app.tally.weighin.WeighIn;
@@ -60,7 +61,8 @@ public class DashboardService {
         Settings settings = settingsService.current();
 
         List<Meal> weekMeals = mealRepository.findByMealDateBetweenOrderByMealDateDescIdDesc(from, today);
-        Macros todayTotals = totals(weekMeals.stream().filter(m -> m.getMealDate().equals(today)).toList());
+        Macros todayTotals = macros(MealTotals.of(
+                weekMeals.stream().filter(m -> m.getMealDate().equals(today)).toList()));
 
         Map<LocalDate, List<Meal>> mealsByDay = weekMeals.stream()
                 .collect(Collectors.groupingBy(Meal::getMealDate, TreeMap::new, Collectors.toList()));
@@ -93,12 +95,9 @@ public class DashboardService {
                 recentActivity());
     }
 
-    private static Macros totals(List<Meal> meals) {
-        return new Macros(
-                Numbers.round1(meals.stream().mapToDouble(Meal::getCalories).sum()),
-                Numbers.round1(meals.stream().mapToDouble(Meal::getProteinG).sum()),
-                Numbers.round1(meals.stream().mapToDouble(Meal::getCarbsG).sum()),
-                Numbers.round1(meals.stream().mapToDouble(Meal::getFatG).sum()));
+    /** The day's sum comes from {@link MealTotals}, shared with {@code /api/meals/daily-totals} (see N2). */
+    private static Macros macros(MealTotals totals) {
+        return new Macros(totals.calories(), totals.proteinG(), totals.carbsG(), totals.fatG());
     }
 
     private static WeightPoint point(WeighIn w) {

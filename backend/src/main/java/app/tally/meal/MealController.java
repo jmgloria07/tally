@@ -32,6 +32,15 @@ public class MealController {
         return mealService.page(Checks.pageRequest(page, size));
     }
 
+    /**
+     * One day's totals (see N1). {@code date} is optional to Spring so that a missing value reaches
+     * {@code Checks.date} and comes back as a 400 "Date is required", not an unmapped exception.
+     */
+    @GetMapping("/daily-totals")
+    public MealDto.DailyTotals dailyTotals(@RequestParam(required = false) String date) {
+        return mealService.dailyTotals(Checks.date(date, "Date"));
+    }
+
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<MealDto.Response> create(@RequestBody MealDto.Request request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(mealService.create(request));
