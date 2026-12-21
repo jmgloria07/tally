@@ -1,0 +1,10 @@
+[
+  {"query": "start the sandbox with demo data so I can record the dashboard for a linkedin video", "skill": "tally-sandbox"},
+  {"query": "try removing the reactor-extra 3.6.0 pin and check discord still works in the sandbox", "skill": "tally-sandbox"},
+  {"query": "reset the sandbox and reseed it, the demo data is from two weeks ago", "skill": "tally-sandbox"},
+  {"query": "I want to try my workout draft change against a throwaway tally without touching my real data, spin one up", "skill": "tally-sandbox"},
+  {"query": "spin up the sandbox with fake data and let me ask the coach about qwen4's workout plan myself", "skill": "tally-sandbox"},
+  {"query": "take a screenshot of the coach answering a weekly review in the sandbox for the README", "skill": "tally-screenshots"},
+  {"query": "grab screenshots of the coach answering a meal idea for my next linkedin post", "skill": "tally-screenshots"},
+  {"query": "I need a screenshot of the coach's workout plan with qwen4 loaded, for the README's example runs", "skill": "tally-screenshots"}
+]

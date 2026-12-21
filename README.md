@@ -206,6 +206,8 @@ A test fails the build if `data/tally.db.example` no longer matches `schema.sql`
 
 ### Example runs
 
+To compare models on your own machine, the repo's `coach-bench` Claude Code skill loads each model in turn, sends the coach chips on a fixed synthetic dataset, and writes a scored HTML report with seconds and tokens/s per reply.
+
 *Plan a workout* on an RX 9070 XT (16 GB VRAM) with 32 GB RAM, at high reasoning effort:
 
 - **gpt-oss-20B** (MXFP4): answers in under a minute and stays within your equipment, but sometimes reuses old weights on replacement exercises.

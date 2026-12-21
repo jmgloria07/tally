@@ -58,9 +58,9 @@
 
 ## M2 — Skill (B1, B3–B5, B7–B9)
 
-- [ ] `SeedDemoData.java`: optional second argument, the end date (B3). tally-sandbox `SKILL.md`: one line on it.
-- [ ] `profile.json` (B3).
-- [ ] `RunBench.java`: spec §3 steps 1–7.
+- [x] `SeedDemoData.java`: optional second argument, the end date (B3). tally-sandbox `SKILL.md`: one line on it.
+- [x] `profile.json` (B3).
+- [x] `RunBench.java`: spec §3 steps 1–7.
   - preflight;
   - record and restore the loaded models (shutdown hook);
   - start and stop the bench Tally per effort;
@@ -70,20 +70,20 @@
   - the prompt loop with timings;
   - match each reply to its B6 log line;
   - write `run.json` and `answers.json`.
-- [ ] Chip prompts parsed from `coachPrompts.js`; stop on a format it can't read (B4).
-- [ ] `BenchCheck.java`: the B7 mechanical checks, writing `checks.json`.
-- [ ] `expected-context.txt` from the first run on the M1 jar, after it has been read and checked.
-- [ ] `rubric.md`: general and per-prompt criteria with IDs, with ground truth checked line by line against `expected-context.txt` (B7).
-- [ ] `BenchReport.java`: `report.html` (self-contained, answers HTML-escaped) and `summary.md` from `run.json`, `answers.json`, `checks.json` and `scores.json` (B8).
-- [ ] `prompts.example.json` (B4).
-- [ ] `SKILL.md`: the modes in spec §4, the steps, guardrails and gotchas.
-- [ ] Trigger eval (B10):
+- [x] Chip prompts parsed from `coachPrompts.js`; stop on a format it can't read (B4).
+- [x] `BenchCheck.java`: the B7 mechanical checks, writing `checks.json`.
+- [x] `expected-context.txt` from the first run on the M1 jar, after it has been read and checked.
+- [x] `rubric.md`: general and per-prompt criteria with IDs, with ground truth checked line by line against `expected-context.txt` (B7).
+- [x] `BenchReport.java`: `report.html` (self-contained, answers HTML-escaped) and `summary.md` from `run.json`, `answers.json`, `checks.json` and `scores.json` (B8).
+- [x] `prompts.example.json` (B4).
+- [x] `SKILL.md`: the modes in spec §4, the steps, guardrails and gotchas.
+- [x] Trigger eval (B10):
   - write `evals/trigger-eval.json`: 24 requests, 12 should and 12 shouldn't, about a third held back;
   - run skill-creator's description eval with the Windows workarounds, 3 runs per request, one worker;
   - tune the description only on the tuning requests;
   - run the neighbour check against `tally-sandbox` and `tally-screenshots`;
   - record the per-version table (tuning / held back) in post-build.md, as the sandbox did.
-- [ ] `post-build.md`: differences, verification results (the spec §7 checklist), and the first real comparison.
+- [x] `post-build.md`: differences, verification results (the spec §7 checklist), and the first real comparison.
 
 **Done when:**
 - a run of two models (for example qwen4-35b-a3b and gpt-oss-20b), three chips and two runs each produces a complete results folder, `scores.json`, and a `report.html` that opens offline and shows model output as text only;

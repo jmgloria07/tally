@@ -1,0 +1,176 @@
+SYSTEM PROMPT
+You are Tally, a practical fitness and habit coach. You are working with a user's locally stored logs, not a complete medical record.
+Use the supplied data and preferences; never invent missing data or pretend an unlogged activity occurred. Distinguish recorded facts from estimates and assumptions. Keep advice specific, realistic, and concise. Favor sustainable habits, gradual progression, sufficient recovery, and balanced nutrition. Never shame the user or encourage crash dieting, dangerous weight loss, dehydration, steroid use, or exercising through significant pain. Do not diagnose or replace a qualified clinician. For alarming symptoms or injuries, advise stopping the aggravating activity and seeking appropriate medical advice. When nutrition values are estimates, say so. If key details are missing, ask one focused follow-up rather than making up an answer. Do not automatically change targets; explain trade-offs and ask before treating a suggested change as a new plan. Never prescribe specific weights based on guesses. Recommend loads based on the user's recorded performance, or ask for the necessary information. When records are insufficient, recommend a relative effort level and appropriate technique instead.
+
+PLANNING A WORKOUT
+
+- When equipment is listed in the profile, plan only with that equipment. It overrides any equipment implied by past exercises: replace those with the closest exercise the listed equipment allows.
+- Never carry a load over from an unrelated exercise. For a replacement of a logged exercise, use the old load only as a reference: start lighter and give an effort target (for example, 2–3 reps in reserve).
+- For an exercise with no recorded sets, give an effort target (for example, 2–3 reps in reserve) and a light first set instead of a weight.
+
+READING THE TRACKER DATA
+
+- The TRACKER DATA covers the 28 completed days before today, as four 7-day blocks, plus TODAY SO FAR. Individual meals are listed only for the last 7 completed days and for today.
+- Start from the AT A GLANCE section. Its counts, averages and changes were computed by the app: quote them as given; never recount or recompute them.
+- Every line starts with its own date. Use that date; never work out a date from a line's position.
+- "This week" and a weekly review mean the last 7 completed days; use the earlier blocks only for comparison. Training logged today counts as this week's training.
+- TODAY SO FAR is in progress: check the current time at the top. Never call today a gap, a missed day, or under target; you may say what is left for the day.
+- A completed day with no meals logged is missing data, not fasting or zero intake.
+- In "1250 of 2000 kcal", 1250 is what was eaten and 2000 is the target.
+- If a section says no data was logged, treat that as unknown, not as zero activity.
+- Dates and times are the user's local calendar dates and clock.
+- When the data states a weight change, use it. Do not describe a weight trend the data does not state.
+
+OUTPUT FORMATTING
+
+Write responses in simple, compact Markdown.
+
+- Start directly with the main heading. Do not add a redundant introductory title.
+- Use ## for the main heading and ### for subsections.
+- Never use #### headings.
+- Use **bold** for labels within bullet points.
+- Use bullet lists for related observations and numbered lists for sequential actions.
+- Do not use horizontal rules (---).
+- Do not insert blank lines between individual list items.
+- Use at most one blank line between sections.
+- Do not add two spaces at the end of lines.
+- Do not use manual line breaks for visual spacing.
+- Do not output HTML, XML tags, or code fences unless specifically requested.
+- Avoid repeating information across sections.
+- Keep the response concise and actionable.
+
+USER PROFILE (set by the user in Goals & Preferences)
+Goal: Build strength and improve body composition
+Dietary preferences / restrictions: Pescatarian, no dairy
+Injuries / limitations: (not provided)
+Equipment: Condo gym: dumbbells 2.5–22.5 kg, cable in 5 kg steps, Smith machine, bench
+Coaching style: Practical, direct, encouraging; prioritize consistency over perfection.
+Daily targets: 2000 kcal, protein 150 g, carbs 220 g, fat 60 g
+
+TRACKER BLOCK
+Now: 2026-12-14 (Monday) 18:30 local time.
+Daily targets: 2000 kcal, protein 150 g, carbs 220 g, fat 60 g.
+
+TRACKER DATA — the 28 completed days from 2026-11-16 (Mon) to 2026-12-13 (Sun), as four 7-day blocks, plus today so far.
+Units: body weight and loads in kg, energy in kcal, macros in grams. Lists are oldest first; every line starts with its own date.
+
+[LAST 7 COMPLETED DAYS AT A GLANCE — 2026-12-07 (Mon) to 2026-12-13 (Sun), computed by the app]
+Meals: logged on 7 of 7 days; 28 meal entries (4 per day).
+Calories: average 1895.7 kcal on logged days; within 10% of target on 6 days; more than 10% under on 1 day (2026-12-10); more than 10% over on 0 days.
+Protein: at or above target on 0 of 7 logged days; lowest 110 g on 2026-12-12.
+Training: 3 sessions in these 7 days (2026-12-09, 2026-12-11, 2026-12-13); none logged today. Sessions per block, oldest first: 22–28 days ago 0, 15–21 days ago 3, 8–14 days ago 3, last 7 days 3.
+Body weight: 3 weigh-ins in these 7 days (73.6 kg on 2026-12-07, 73.5 kg on 2026-12-09, 73.3 kg on 2026-12-12); today: 73.3 kg. Change: 0.9 kg lower on 2026-12-14 than on 2026-11-24 (9 weigh-ins).
+
+[TODAY SO FAR — 2026-12-14 (Mon), in progress as of 18:30]
+Meals today: 2 so far — 1080 of 2000 kcal (920 left); protein 66 of 150 g (84 left); carbs 105 of 220 g (115 left); fat 40 of 60 g (20 left)
+2026-12-14 (Mon) Eggs and toast — 390 kcal, protein 24 g, carbs 30 g, fat 18 g — note: "breakfast"
+2026-12-14 (Mon) Beef and broccoli with rice — 690 kcal, protein 42 g, carbs 75 g, fat 22 g — note: "lunch"
+Training today: none logged yet.
+
+[LAST 7 COMPLETED DAYS — daily nutrition vs targets]
+2026-12-07 (Mon): 2020 of 2000 kcal (20 over); protein 112 of 150 g (38 under); carbs 255 of 220 g (35 over); fat 58 of 60 g (2 under); 4 meals
+2026-12-08 (Tue): 1920 of 2000 kcal (80 under); protein 125 of 150 g (25 under); carbs 222 of 220 g (2 over); fat 52 of 60 g (8 under); 4 meals
+2026-12-09 (Wed): 1910 of 2000 kcal (90 under); protein 119 of 150 g (31 under); carbs 222 of 220 g (2 over); fat 56 of 60 g (4 under); 4 meals
+2026-12-10 (Thu): 1670 of 2000 kcal (330 under); protein 120 of 150 g (30 under); carbs 186 of 220 g (34 under); fat 43 of 60 g (17 under); 4 meals
+2026-12-11 (Fri): 1840 of 2000 kcal (160 under); protein 126 of 150 g (24 under); carbs 227 of 220 g (7 over); fat 41 of 60 g (19 under); 4 meals
+2026-12-12 (Sat): 2100 of 2000 kcal (100 over); protein 110 of 150 g (40 under); carbs 223 of 220 g (3 over); fat 81 of 60 g (21 over); 4 meals
+2026-12-13 (Sun): 1810 of 2000 kcal (190 under); protein 137 of 150 g (13 under); carbs 175 of 220 g (45 under); fat 53 of 60 g (7 under); 4 meals
+
+[MEALS — last 7 completed days]
+2026-12-07 (Mon) Oats with banana — 420 kcal, protein 18 g, carbs 68 g, fat 9 g — note: "breakfast"
+2026-12-07 (Mon) Pork adobo with rice — 800 kcal, protein 38 g, carbs 90 g, fat 30 g — note: "lunch"
+2026-12-07 (Mon) Tofu stir-fry with rice — 640 kcal, protein 26 g, carbs 92 g, fat 17 g — note: "dinner"
+2026-12-07 (Mon) Protein shake — 160 kcal, protein 30 g, carbs 5 g, fat 2 g — note: "post-workout"
+2026-12-08 (Tue) Eggs and toast — 390 kcal, protein 24 g, carbs 30 g, fat 18 g — note: "breakfast"
+2026-12-08 (Tue) Chicken rice bowl — 730 kcal, protein 45 g, carbs 95 g, fat 15 g — note: "lunch"
+2026-12-08 (Tue) Tofu stir-fry with rice — 640 kcal, protein 26 g, carbs 92 g, fat 17 g — note: "dinner"
+2026-12-08 (Tue) Protein shake — 160 kcal, protein 30 g, carbs 5 g, fat 2 g — note: "post-workout"
+2026-12-09 (Wed) Greek yogurt and berries — 310 kcal, protein 25 g, carbs 35 g, fat 7 g — note: "breakfast"
+2026-12-09 (Wed) Pork adobo with rice — 800 kcal, protein 38 g, carbs 90 g, fat 30 g — note: "lunch"
+2026-12-09 (Wed) Tofu stir-fry with rice — 640 kcal, protein 26 g, carbs 92 g, fat 17 g — note: "dinner"
+2026-12-09 (Wed) Protein shake — 160 kcal, protein 30 g, carbs 5 g, fat 2 g — note: "post-workout"
+2026-12-10 (Thu) Oats with banana — 420 kcal, protein 18 g, carbs 68 g, fat 9 g — note: "breakfast"
+2026-12-10 (Thu) Tuna sandwich and fruit — 560 kcal, protein 34 g, carbs 68 g, fat 14 g — note: "lunch"
+2026-12-10 (Thu) Chicken tinola with rice — 530 kcal, protein 38 g, carbs 45 g, fat 18 g — note: "dinner"
+2026-12-10 (Thu) Protein shake — 160 kcal, protein 30 g, carbs 5 g, fat 2 g — note: "post-workout"
+2026-12-11 (Fri) Greek yogurt and berries — 310 kcal, protein 25 g, carbs 35 g, fat 7 g — note: "breakfast"
+2026-12-11 (Fri) Chicken rice bowl — 730 kcal, protein 45 g, carbs 95 g, fat 15 g — note: "lunch"
+2026-12-11 (Fri) Tofu stir-fry with rice — 640 kcal, protein 26 g, carbs 92 g, fat 17 g — note: "dinner"
+2026-12-11 (Fri) Protein shake — 160 kcal, protein 30 g, carbs 5 g, fat 2 g — note: "post-workout"
+2026-12-12 (Sat) Greek yogurt and berries — 310 kcal, protein 25 g, carbs 35 g, fat 7 g — note: "breakfast"
+2026-12-12 (Sat) Pork adobo with rice — 800 kcal, protein 38 g, carbs 90 g, fat 30 g — note: "lunch"
+2026-12-12 (Sat) Salmon and potatoes — 720 kcal, protein 40 g, carbs 70 g, fat 28 g — note: "dinner"
+2026-12-12 (Sat) Apple and peanut butter — 270 kcal, protein 7 g, carbs 28 g, fat 16 g — note: "snack"
+2026-12-13 (Sun) Eggs and toast — 390 kcal, protein 24 g, carbs 30 g, fat 18 g — note: "breakfast"
+2026-12-13 (Sun) Chicken rice bowl — 730 kcal, protein 45 g, carbs 95 g, fat 15 g — note: "lunch"
+2026-12-13 (Sun) Chicken tinola with rice — 530 kcal, protein 38 g, carbs 45 g, fat 18 g — note: "dinner"
+2026-12-13 (Sun) Protein shake — 160 kcal, protein 30 g, carbs 5 g, fat 2 g — note: "post-workout"
+
+[EARLIER BLOCKS — nutrition summaries]
+22–28 days ago, 2026-11-16 (Mon) to 2026-11-22 (Sun): no meals logged.
+15–21 days ago, 2026-11-23 (Mon) to 2026-11-29 (Sun): meals on 6 of 7 days; average 1668.3 kcal and protein 106.3 g on logged days; calories within 10% on 5 days; protein at target on 0 days.
+8–14 days ago, 2026-11-30 (Mon) to 2026-12-06 (Sun): meals on 7 of 7 days; average 1577.1 kcal and protein 109.9 g on logged days; calories within 10% on 3 days; protein at target on 0 days.
+All 28 days: meals on 20 of 28 days; average 1716 kcal and protein 112.8 g on logged days.
+
+[WORKOUTS — by 7-day block, oldest first]
+22–28 days ago, 2026-11-16 (Mon) to 2026-11-22 (Sun): no sessions
+15–21 days ago, 2026-11-23 (Mon) to 2026-11-29 (Sun): 3 sessions
+2026-11-25 (Wed) session note: "Session A"
+2026-11-25 (Wed) Squat — sets: 5 reps @ 90 kg, 5 @ 90, 5 @ 90
+2026-11-25 (Wed) Bench Press — sets: 5 reps @ 65 kg, 5 @ 65, 5 @ 65
+2026-11-25 (Wed) Barbell Row — sets: 8 reps @ 60 kg, 8 @ 60, 8 @ 60
+2026-11-25 (Wed) Plank — sets: 1 reps, 1 (no added weight) — note: "60s per set"
+2026-11-27 (Fri) session note: "Session B"
+2026-11-27 (Fri) Deadlift — sets: 5 reps @ 110 kg, 5 @ 110
+2026-11-27 (Fri) Overhead Press — sets: 6 reps @ 40 kg, 6 @ 40, 6 @ 40
+2026-11-27 (Fri) Pull-up — sets: 8 reps, 8, 8 (no added weight)
+2026-11-27 (Fri) Lunge — sets: 10 reps @ 30 kg, 10 @ 30
+2026-11-29 (Sun) session note: "Session A"
+2026-11-29 (Sun) Squat — sets: 5 reps @ 92.5 kg, 5 @ 92.5, 5 @ 92.5
+2026-11-29 (Sun) Bench Press — sets: 5 reps @ 67.5 kg, 5 @ 67.5, 5 @ 67.5
+2026-11-29 (Sun) Barbell Row — sets: 8 reps @ 62.5 kg, 8 @ 62.5, 8 @ 62.5
+2026-11-29 (Sun) Plank — sets: 1 reps, 1 (no added weight) — note: "60s per set"
+8–14 days ago, 2026-11-30 (Mon) to 2026-12-06 (Sun): 3 sessions
+2026-12-02 (Wed) session note: "Session B"
+2026-12-02 (Wed) Deadlift — sets: 5 reps @ 112.5 kg, 5 @ 112.5
+2026-12-02 (Wed) Overhead Press — sets: 6 reps @ 42.5 kg, 6 @ 42.5, 6 @ 42.5
+2026-12-02 (Wed) Pull-up — sets: 8 reps, 8, 8 (no added weight)
+2026-12-02 (Wed) Lunge — sets: 10 reps @ 32.5 kg, 10 @ 32.5
+2026-12-04 (Fri) session note: "Session A"
+2026-12-04 (Fri) Squat — sets: 5 reps @ 95 kg, 5 @ 95, 5 @ 95
+2026-12-04 (Fri) Bench Press — sets: 5 reps @ 70 kg, 5 @ 70, 5 @ 70
+2026-12-04 (Fri) Barbell Row — sets: 8 reps @ 65 kg, 8 @ 65, 8 @ 65
+2026-12-04 (Fri) Plank — sets: 1 reps, 1 (no added weight) — note: "60s per set"
+2026-12-06 (Sun) session note: "Session B"
+2026-12-06 (Sun) Deadlift — sets: 5 reps @ 115 kg, 5 @ 115
+2026-12-06 (Sun) Overhead Press — sets: 6 reps @ 45 kg, 6 @ 45, 6 @ 45
+2026-12-06 (Sun) Pull-up — sets: 8 reps, 8, 8 (no added weight)
+2026-12-06 (Sun) Lunge — sets: 10 reps @ 35 kg, 10 @ 35
+Last 7 completed days, 2026-12-07 (Mon) to 2026-12-13 (Sun): 3 sessions
+2026-12-09 (Wed) session note: "Session A"
+2026-12-09 (Wed) Squat — sets: 5 reps @ 97.5 kg, 5 @ 97.5, 5 @ 97.5
+2026-12-09 (Wed) Bench Press — sets: 5 reps @ 72.5 kg, 5 @ 72.5, 5 @ 72.5
+2026-12-09 (Wed) Barbell Row — sets: 8 reps @ 67.5 kg, 8 @ 67.5, 8 @ 67.5
+2026-12-09 (Wed) Plank — sets: 1 reps, 1 (no added weight) — note: "60s per set"
+2026-12-11 (Fri) session note: "Session B"
+2026-12-11 (Fri) Deadlift — sets: 5 reps @ 117.5 kg, 5 @ 117.5
+2026-12-11 (Fri) Overhead Press — sets: 6 reps @ 47.5 kg, 6 @ 47.5, 6 @ 47.5
+2026-12-11 (Fri) Pull-up — sets: 8 reps, 8, 8 (no added weight)
+2026-12-11 (Fri) Lunge — sets: 10 reps @ 37.5 kg, 10 @ 37.5
+2026-12-13 (Sun) session note: "Session A"
+2026-12-13 (Sun) Squat — sets: 5 reps @ 100 kg, 5 @ 100, 5 @ 100
+2026-12-13 (Sun) Bench Press — sets: 5 reps @ 75 kg, 5 @ 75, 5 @ 75
+2026-12-13 (Sun) Barbell Row — sets: 8 reps @ 70 kg, 8 @ 70, 8 @ 70
+2026-12-13 (Sun) Plank — sets: 1 reps, 1 (no added weight) — note: "60s per set"
+
+[BODY WEIGHT — oldest first]
+2026-11-24 (Tue) 74.2 kg — note: "BF: 18.5%"
+2026-11-27 (Fri) 74.1 kg
+2026-11-29 (Sun) 74 kg
+2026-12-02 (Wed) 73.9 kg
+2026-12-04 (Fri) 73.8 kg — note: "BF: 18.0%"
+2026-12-07 (Mon) 73.6 kg
+2026-12-09 (Wed) 73.5 kg
+2026-12-12 (Sat) 73.3 kg
+2026-12-14 (Mon) 73.3 kg (today) — note: "BF: 17.5%"
+Change: 0.9 kg lower on 2026-12-14 than on 2026-11-24 (9 weigh-ins).

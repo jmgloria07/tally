@@ -41,7 +41,7 @@ For a dashboard that looks lived-in: about 21 days of synthetic meals, three wor
 
 `java -cp "$CP" .claude/skills/tally-sandbox/SeedDemoData.java data/sandbox/tally.db`
 
-It refuses a sandbox that already has meals or workouts, so do [Reset](#reset-and-stop) first if asked to reseed. Done when it prints `Seeded …` and the human reloads the page. The coach in the sandbox reads this data too, so it works for recording a weekly review.
+It refuses a sandbox that already has meals or workouts, so do [Reset](#reset-and-stop) first if asked to reseed. Done when it prints `Seeded …` and the human reloads the page. The coach in the sandbox reads this data too, so it works for recording a weekly review. An optional second argument (`yyyy-MM-dd`) ends the data on that date instead of today; the `coach-bench` skill uses it to get the same rows every run.
 
 ## Reset and stop
 
