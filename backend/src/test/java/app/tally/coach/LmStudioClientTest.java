@@ -17,11 +17,15 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpStatus;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Runs the real client against a fake LM Studio (the JDK's built-in HTTP server; no extra dependencies). */
+@ExtendWith(OutputCaptureExtension.class)
 class LmStudioClientTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -33,6 +37,7 @@ class LmStudioClientTest {
     private volatile int nativeStatus = 200;
     private volatile String nativeBody = "{\"data\": []}";
     private volatile String openAiModelsBody = "{\"data\": []}";
+    private volatile String chatReply = "{\"choices\": [{\"message\": {\"content\": \"<think>plan</think>## Answer\"}}]}";
 
     @BeforeEach
     void startFakeLmStudio() throws IOException {
@@ -44,7 +49,7 @@ class LmStudioClientTest {
             JsonNode body = JSON.readTree(request);
             chatBodies.add(body);
             chatModels.add(body.get("model").asString());
-            respond(exchange, 200, "{\"choices\": [{\"message\": {\"content\": \"<think>plan</think>## Answer\"}}]}");
+            respond(exchange, 200, chatReply);
         });
         server.start();
     }
@@ -212,6 +217,47 @@ class LmStudioClientTest {
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("LM_STUDIO_TIMEOUT");
         }
+    }
+
+    /** Coach-bench B6: token counts and time per reply, for tokens/s, and never any message text. */
+    @Test
+    void logsTokenCountsAndTimeButNoMessageText(CapturedOutput output) {
+        nativeBody = "{\"data\": [{\"id\": \"qwen3-14b\", \"type\": \"llm\", \"state\": \"loaded\"}]}";
+        chatReply = """
+                {"choices": [{"message": {"content": "<think>secret reasoning</think>## Squat day plan"}}],
+                 "usage": {"prompt_tokens": 5123, "completion_tokens": 2210, "total_tokens": 7333,
+                           "completion_tokens_details": {"reasoning_tokens": 1804}}}""";
+
+        assertThat(client("").chat(List.of(new ChatMessage("system", "Coaching rules here"),
+                new ChatMessage("user", "Plan my next workout please")))).isEqualTo("## Squat day plan");
+
+        assertThat(output.getOut()).containsPattern(
+                "Coach reply: model=qwen3-14b prompt_tokens=5123 completion_tokens=2210 reasoning_tokens=1804 "
+                        + "elapsed=\\d+\\.\\ds")
+                .doesNotContain("Coaching rules here", "Plan my next workout", "Squat day", "secret reasoning");
+    }
+
+    @Test
+    void reasoningTokensAreLeftOutWhenNotReported(CapturedOutput output) {
+        nativeBody = "{\"data\": [{\"id\": \"qwen3-14b\", \"type\": \"llm\", \"state\": \"loaded\"}]}";
+        chatReply = """
+                {"choices": [{"message": {"content": "## Answer"}}],
+                 "usage": {"prompt_tokens": 812, "completion_tokens": 230}}""";
+
+        client("").chat(QUESTION);
+
+        assertThat(output.getOut())
+                .containsPattern("Coach reply: model=qwen3-14b prompt_tokens=812 completion_tokens=230 elapsed=\\d+\\.\\ds")
+                .doesNotContain("reasoning_tokens");
+    }
+
+    @Test
+    void saysSoWhenLmStudioReportsNoUsage(CapturedOutput output) {
+        nativeBody = "{\"data\": [{\"id\": \"qwen3-14b\", \"type\": \"llm\", \"state\": \"loaded\"}]}";
+
+        client("").chat(QUESTION);
+
+        assertThat(output.getOut()).containsPattern("Coach reply: model=qwen3-14b usage not reported elapsed=\\d+\\.\\ds");
     }
 
     private LmStudioClient client(String configuredModel) {

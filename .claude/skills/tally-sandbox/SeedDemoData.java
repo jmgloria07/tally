@@ -13,8 +13,9 @@ import java.util.Random;
  * Fills a sandbox database with about three weeks of synthetic logs, dated up to today, so the dashboard, weight
  * chart and coach have something to show on camera. A fixed seed makes every run look the same. Synthetic only:
  * never put real log or health data here (phase 1 spec §11).
- * Usage: java -cp "$CP" SeedDemoData.java data/sandbox/tally.db
- * Run it after Tally has started once, so the schema exists. Only writes to a database whose path contains
+ * Usage: java -cp "$CP" SeedDemoData.java data/sandbox/tally.db [end date, yyyy-MM-dd]
+ * The data ends today, or on the given date: coach-bench passes its fixed date so every benchmark run gets the
+ * same rows (coach-bench B3). Run it after Tally has started once, so the schema exists. Only writes to a database whose path contains
  * "sandbox", and refuses one that already has meals or workouts, so it can't double up.
  * Settings are left alone: their defaults live in code (C4). Formats match schema.sql: ISO dates (yyyy-MM-dd),
  * timestamps yyyy-MM-dd'T'HH:mm:ss, positions and set numbers 1-based.
@@ -52,9 +53,10 @@ public class SeedDemoData {
             {"Deadlift", 110.0, 5, 2}, {"Overhead Press", 40.0, 6, 3}, {"Pull-up", 0.0, 8, 3}, {"Lunge", 30.0, 10, 2}};
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 1) {
-            throw new IllegalArgumentException("usage: SeedDemoData <sandbox db file>");
+        if (args.length != 1 && args.length != 2) {
+            throw new IllegalArgumentException("usage: SeedDemoData <sandbox db file> [end date, yyyy-MM-dd]");
         }
+        LocalDate today = args.length == 2 ? LocalDate.parse(args[1]) : LocalDate.now();
         String db = args[0].replace('\\', '/');
         if (!db.contains("sandbox")) {
             throw new IllegalArgumentException("refusing " + db + "; only a sandbox database may be seeded");
@@ -65,7 +67,6 @@ public class SeedDemoData {
             }
             c.setAutoCommit(false);
             Random random = new Random(42);
-            LocalDate today = LocalDate.now();
             int meals = 0, workouts = 0, weighIns = 0, sessions = 0;
             double weight = 74.2;
             for (int back = DAYS - 1; back >= 0; back--) {

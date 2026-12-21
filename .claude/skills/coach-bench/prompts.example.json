@@ -1,0 +1,10 @@
+[
+  {
+    "id": "plan-workout-trimmed",
+    "message": "Plan my next workout from my recent sessions and equipment.",
+    "criteria": [
+      "Same as W1-W6 in rubric.md: the trimmed wording must not lose the planning rules.",
+      "Gives the plan without asking a question: nothing essential is missing in the bench data."
+    ]
+  }
+]
